@@ -208,8 +208,11 @@
         </button>
       </div>
 
-      <div class="mb-5 bg-white/40 p-3 rounded-lg border border-black/5 min-h-[50px] flex items-center">
-        <div id="target-synergies-list" class="flex flex-wrap gap-2 w-full"></div>
+      <div class="mb-5 bg-white/40 p-3 rounded-lg border border-black/5 min-h-[56px] flex items-start gap-3">
+        <div id="target-synergies-list" class="flex flex-wrap gap-2 flex-1 items-center min-h-[36px]"></div>
+        <button id="clear-targets-btn" class="btn-fluent-secondary hidden shrink-0 items-center gap-1 text-xs !py-1.5 !px-3" onclick="clearTargetSynergies()">
+          <i class="ph ph-trash text-sm"></i> すべて削除
+        </button>
       </div>
 
       <button class="btn-fluent-success w-full flex items-center justify-center gap-2 text-base py-3" onclick="searchCombinations()">
@@ -464,20 +467,46 @@
       renderTargetSynergies();
     }
 
+    function clearTargetSynergies() {
+      targetSynergies = [];
+      renderTargetSynergies();
+    }
+
+    function changeTargetCount(name, delta) {
+      const t = targetSynergies.find(x => x.name === name);
+      if (!t) return;
+      t.count = Math.min(currentPartySize, Math.max(1, t.count + delta));
+      renderTargetSynergies();
+    }
+
     function renderTargetSynergies() {
       const container = document.getElementById('target-synergies-list');
+      const clearBtn = document.getElementById('clear-targets-btn');
       if (targetSynergies.length === 0) {
-        container.innerHTML = '<span class="text-xs text-slate-400 py-1">目標条件が設定されていません。上のメニューから追加してください。</span>';
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('inline-flex');
+        container.innerHTML = '<span class="text-xs text-slate-400">目標条件が設定されていません。上のメニューから追加してください。</span>';
         return;
       }
-      container.innerHTML = targetSynergies.map(t => `
-        <div class="inline-flex items-center gap-1.5 bg-sky-50 text-sky-800 border border-sky-200 text-xs px-3 py-1.5 rounded-full font-medium">
-          <span>${t.name}</span>
-          <span class="bg-sky-200 text-sky-900 text-[10px] px-1.5 py-0.5 rounded-full font-bold">${t.count}以上</span>
-          <button onclick="removeTargetSynergy('${t.name}')" class="hover:text-red-600 transition-colors ml-1">
-            <i class="ph ph-x-circle-fill text-sm"></i>
-          </button>
-        </div>`).join('');
+      clearBtn.classList.remove('hidden');
+      clearBtn.classList.add('inline-flex');
+
+      container.innerHTML = '';
+      targetSynergies.forEach(t => {
+        const chip = document.createElement('div');
+        chip.className = 'inline-flex items-center bg-sky-50 text-sky-800 border border-sky-200 text-sm rounded-lg font-medium overflow-hidden';
+        chip.innerHTML = `
+          <span class="pl-3 pr-2 py-1.5"></span>
+          <button type="button" class="step-dec w-8 h-9 flex items-center justify-center hover:bg-sky-100 transition-colors" aria-label="1減らす"><i class="ph ph-minus text-sm"></i></button>
+          <span class="min-w-[2.75rem] text-center text-xs font-bold bg-sky-200 text-sky-900 py-2">${t.count}以上</span>
+          <button type="button" class="step-inc w-8 h-9 flex items-center justify-center hover:bg-sky-100 transition-colors" aria-label="1増やす"><i class="ph ph-plus text-sm"></i></button>
+          <button type="button" class="chip-del w-10 h-9 flex items-center justify-center border-l border-sky-200 text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors" aria-label="削除"><i class="ph ph-trash text-base"></i></button>`;
+        chip.firstElementChild.textContent = t.name;
+        chip.querySelector('.step-dec').onclick = () => changeTargetCount(t.name, -1);
+        chip.querySelector('.step-inc').onclick = () => changeTargetCount(t.name, 1);
+        chip.querySelector('.chip-del').onclick = () => removeTargetSynergy(t.name);
+        container.appendChild(chip);
+      });
     }
 
     // --- 組み合わせ検索（全件走査・件数は打ち切らない） ---
