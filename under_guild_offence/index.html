@@ -4,27 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>傭兵シナジー＆合成計算ツール | Fluent Design</title>
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Phosphor Icons for fluent icons -->
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
-  <!-- Custom Fluent Design styling -->
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;500;600;700&display=swap');
-
     :root {
       --fluent-primary: #0078d4;
       --fluent-primary-hover: #005a9e;
-      --fluent-primary-active: #004578;
-      --fluent-bg-subtle: #f3f3f3;
       --fluent-card-bg: rgba(255, 255, 255, 0.75);
       --fluent-shadow: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
       --fluent-text-main: #1c1c1c;
-      --fluent-text-secondary: #5d5d5d;
       --fluent-border: rgba(0, 0, 0, 0.08);
       --fluent-border-strong: rgba(0, 0, 0, 0.14);
     }
-
     body {
       font-family: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       background: linear-gradient(135deg, #eef2f8 0%, #e6edf5 50%, #f4f7fa 100%);
@@ -32,7 +23,6 @@
       color: var(--fluent-text-main);
       min-height: 100vh;
     }
-
     .fluent-acrylic {
       background: var(--fluent-card-bg);
       backdrop-filter: blur(20px) saturate(180%);
@@ -40,38 +30,13 @@
       border: 1px solid var(--fluent-border);
       box-shadow: var(--fluent-shadow);
       border-radius: 12px;
-      transition: all 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
     }
-
     .fluent-card {
       background: #ffffff;
       border: 1px solid var(--fluent-border);
       box-shadow: 0 2px 6px rgba(0,0,0,0.03);
       border-radius: 8px;
-      transition: all 0.2s ease;
     }
-
-    .fluent-card:hover {
-      box-shadow: 0 4px 12px rgba(0,0,0,0.07);
-      border-color: var(--fluent-border-strong);
-    }
-
-    .btn-fluent-primary {
-      background-color: var(--fluent-primary);
-      color: #ffffff;
-      font-weight: 600;
-      border-radius: 6px;
-      padding: 0.5rem 1.25rem;
-      transition: all 0.15s ease-in-out;
-      border: 1px solid transparent;
-      box-shadow: 0 2px 4px rgba(0, 120, 212, 0.2);
-    }
-    .btn-fluent-primary:hover {
-      background-color: var(--fluent-primary-hover);
-      box-shadow: 0 4px 8px rgba(0, 120, 212, 0.3);
-      transform: translateY(-1px);
-    }
-
     .btn-fluent-secondary {
       background-color: #fcfcfc;
       color: var(--fluent-text-main);
@@ -81,11 +46,7 @@
       padding: 0.5rem 1rem;
       transition: all 0.15s ease-in-out;
     }
-    .btn-fluent-secondary:hover {
-      background-color: #f3f3f3;
-      border-color: #b0b0b0;
-    }
-
+    .btn-fluent-secondary:hover { background-color: #f3f3f3; border-color: #b0b0b0; }
     .btn-fluent-success {
       background-color: #107c41;
       color: #ffffff;
@@ -95,12 +56,7 @@
       transition: all 0.15s ease-in-out;
       box-shadow: 0 2px 4px rgba(16, 124, 65, 0.2);
     }
-    .btn-fluent-success:hover {
-      background-color: #0e6e39;
-      box-shadow: 0 4px 8px rgba(16, 124, 65, 0.3);
-      transform: translateY(-1px);
-    }
-
+    .btn-fluent-success:hover { background-color: #0e6e39; box-shadow: 0 4px 8px rgba(16, 124, 65, 0.3); }
     .fluent-input, .fluent-select {
       background-color: #ffffff;
       border: 1px solid var(--fluent-border-strong);
@@ -114,14 +70,11 @@
     }
     .fluent-input:focus, .fluent-select:focus {
       border-bottom-color: var(--fluent-primary);
-      background-color: #ffffff;
       box-shadow: 0 2px 4px rgba(0, 120, 212, 0.1);
     }
-
     .fluent-checkbox {
       appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 18px; height: 18px;
       border: 1.5px solid #606060;
       border-radius: 4px;
       background-color: #fff;
@@ -132,22 +85,14 @@
     }
     .fluent-checkbox::before {
       content: "";
-      width: 10px;
-      height: 10px;
+      width: 10px; height: 10px;
       transform: scale(0);
       transition: 120ms transform ease-in-out;
       box-shadow: inset 1em 1em #fff;
-      transform-origin: center;
       clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
     }
-    .fluent-checkbox:checked {
-      background-color: var(--fluent-primary);
-      border-color: var(--fluent-primary);
-    }
-    .fluent-checkbox:checked::before {
-      transform: scale(1);
-    }
-
+    .fluent-checkbox:checked { background-color: var(--fluent-primary); border-color: var(--fluent-primary); }
+    .fluent-checkbox:checked::before { transform: scale(1); }
     .fluent-badge-accent {
       background-color: #e0f2fe;
       color: #0369a1;
@@ -157,28 +102,13 @@
       font-size: 0.75rem;
       font-weight: 600;
     }
-
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(0,0,0,0.02);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(0,0,0,0.18);
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(0,0,0,0.3);
-    }
   </style>
 </head>
 <body class="p-4 md:p-8">
 
   <div class="max-w-7xl mx-auto space-y-6">
 
-    <!-- Header Bar -->
+    <!-- Header -->
     <header class="fluent-acrylic p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-md">
@@ -195,133 +125,105 @@
       </div>
     </header>
 
-    <!-- Main Dynamic Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Top: character input + results -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
-      <!-- Left Column: Dynamic Character Slots -->
-      <section class="lg:col-span-5 fluent-acrylic p-6 flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between pb-4 mb-4 border-b border-black/5">
-            <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <i class="ph ph-users-three text-sky-600"></i> 所持キャラクター選択
-            </h2>
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-slate-500 font-semibold">編成人数:</span>
-              <select id="party-size-select" class="fluent-select py-1 px-2 text-xs font-bold text-sky-700" onchange="updatePartySize()">
-                <option value="6" selected>6体編成</option>
-                <option value="7">7体編成</option>
-                <option value="8">8体編成</option>
-                <option value="9">9体編成</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Character Slots Container -->
-          <div class="space-y-3">
-            <div class="grid grid-cols-12 text-xs font-semibold text-slate-500 px-2 pb-1">
-              <span class="col-span-2 text-center">枠番</span>
-              <span class="col-span-10">キャラクター名</span>
-            </div>
-
-            <div id="character-slots-container" class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
-              <!-- JS dynamically generates character slots -->
-            </div>
+      <!-- Left: 所持キャラクター選択 -->
+      <section class="fluent-acrylic p-6">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-black/5">
+          <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+            <i class="ph ph-users-three text-sky-600"></i> 所持キャラクター選択
+          </h2>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500 font-semibold">編成人数:</span>
+            <select id="party-size-select" class="fluent-select py-1 px-2 text-xs font-bold text-sky-700" onchange="updatePartySize()">
+              <option value="6" selected>6体編成</option>
+              <option value="7">7体編成</option>
+              <option value="8">8体編成</option>
+              <option value="9">9体編成</option>
+            </select>
           </div>
         </div>
-
-        <div class="mt-6 pt-4 border-t border-black/5 bg-white/50 p-3 rounded-lg border border-black/5">
-          <label class="flex items-center gap-3 cursor-pointer user-select-none">
-            <input type="checkbox" id="include-legendary" class="fluent-checkbox" onchange="calculate()" checked>
-            <span class="text-sm font-medium text-slate-700">伝説キャラクターをシナジー計算に自動合成含める</span>
-          </label>
+        <div class="grid grid-cols-12 text-xs font-semibold text-slate-500 px-2 pb-2">
+          <span class="col-span-2 text-center">No</span>
+          <span class="col-span-10">キャラクター名</span>
         </div>
+        <div id="character-slots-container" class="space-y-2"></div>
       </section>
 
-      <!-- Right Column: Results & Active Synergies / Synthesis -->
-      <section class="lg:col-span-7 space-y-6">
+      <!-- Right: 結果 -->
+      <section class="fluent-acrylic p-6">
+        <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2 pb-3 mb-4 border-b border-black/5">
+          <i class="ph ph-lightning text-amber-500"></i> 発動シナジー一覧
+        </h2>
 
-        <!-- Active Synergies -->
-        <div class="fluent-acrylic p-6">
-          <div class="flex items-center justify-between pb-3 mb-4 border-b border-black/5">
-            <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <i class="ph ph-lightning text-amber-500"></i> 発動シナジー一覧
-            </h2>
-          </div>
-          <div id="synergy-results" class="grid grid-cols-1 md:grid-cols-2 gap-3 min-h-[100px] max-h-[300px] overflow-y-auto pr-1">
-            <p class="col-span-full text-slate-400 text-sm flex items-center gap-2 py-6 justify-center">
-              <i class="ph ph-info text-lg"></i> キャラクターを選択してください。
-            </p>
-          </div>
+        <div class="mb-4 bg-white/50 p-3 rounded-lg border border-black/5">
+          <label class="flex items-center gap-3 cursor-pointer select-none">
+            <input type="checkbox" id="include-legendary" class="fluent-checkbox" onchange="calculate()" checked>
+            <span class="text-sm font-medium text-slate-700">伝説キャラクターをシナジー計算に含める</span>
+          </label>
         </div>
 
-        <!-- Craftable Synthesis Recipes -->
-        <div class="fluent-acrylic p-6">
-          <div class="flex items-center justify-between pb-3 mb-4 border-b border-black/5">
-            <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <i class="ph ph-brackets-curly text-emerald-600"></i> 作成可能な合成キャラ
-            </h2>
-          </div>
-          <div id="synthesis-results" class="space-y-2.5 min-h-[80px] max-h-[200px] overflow-y-auto pr-1">
-            <p class="text-slate-400 text-sm flex items-center gap-2 py-4 justify-center">
-              <i class="ph ph-ghost text-lg"></i> 作成可能な合成レシピはありません。
-            </p>
-          </div>
+        <div id="synergy-results" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <p class="col-span-full text-slate-400 text-sm flex items-center gap-2 py-6 justify-center">
+            <i class="ph ph-info text-lg"></i> キャラクターを選択してください。
+          </p>
         </div>
 
+        <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2 pb-3 mt-6 mb-4 border-b border-black/5">
+          <i class="ph ph-brackets-curly text-emerald-600"></i> 作成可能な合成キャラ
+        </h2>
+        <div id="synthesis-results" class="space-y-2.5">
+          <p class="text-slate-400 text-sm flex items-center gap-2 py-4 justify-center">
+            <i class="ph ph-ghost text-lg"></i> 作成可能な合成レシピはありません。
+          </p>
+        </div>
       </section>
     </div>
 
-    <!-- Bottom Panel: Dynamic Synergy Target Search -->
+    <!-- Bottom: 目標シナジー検索 -->
     <section class="fluent-acrylic p-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-black/5 gap-2">
-        <div>
-          <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
-            <i class="ph ph-magnifying-glass-plus text-sky-600"></i>
-            <span id="target-search-heading">目標シナジー検索（6体編成）</span>
-          </h2>
-          <p class="text-xs text-slate-500 mt-0.5">指定した編成人数（6〜9体）で特定のシナジーを発動できる最適な組み合わせを高速検索します。</p>
-        </div>
+      <div class="pb-4 mb-4 border-b border-black/5">
+        <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+          <i class="ph ph-magnifying-glass-plus text-sky-600"></i>
+          <span id="target-search-heading">目標シナジー検索（6体編成）</span>
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">選択した編成人数（6〜9体）で特定のシナジーを発動できる組み合わせを検索します。</p>
       </div>
 
-      <!-- Add Target Control Row -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4 items-center">
-        <div class="md:col-span-7">
+      <div class="flex flex-col sm:flex-row gap-3 mb-4 sm:items-end">
+        <div class="flex-1">
           <label class="block text-xs font-semibold text-slate-500 mb-1">対象シナジー</label>
           <select id="target-synergy-select" class="fluent-select w-full"></select>
         </div>
-        <div class="md:col-span-3">
+        <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">必要発動数</label>
           <div class="flex items-center gap-2">
-            <input type="number" id="target-synergy-count" value="1" min="1" max="9" class="fluent-input w-full text-center font-bold">
+            <input type="number" id="target-synergy-count" value="1" min="1" max="6" class="fluent-input w-20 text-center font-bold">
             <span class="text-xs text-slate-500 font-medium whitespace-nowrap">体以上</span>
           </div>
         </div>
-        <div class="md:col-span-2 flex items-end">
-          <button class="btn-fluent-secondary w-full flex items-center justify-center gap-1.5" onclick="addTargetSynergy()">
-            <i class="ph ph-plus-circle text-base"></i> 追加
-          </button>
-        </div>
+        <button class="btn-fluent-secondary flex items-center justify-center gap-1.5" onclick="addTargetSynergy()">
+          <i class="ph ph-plus-circle text-base"></i> 追加
+        </button>
       </div>
 
-      <!-- Targets Chips Container -->
       <div class="mb-5 bg-white/40 p-3 rounded-lg border border-black/5 min-h-[50px] flex items-center">
         <div id="target-synergies-list" class="flex flex-wrap gap-2 w-full"></div>
       </div>
 
-      <!-- Search Trigger Button -->
       <button class="btn-fluent-success w-full flex items-center justify-center gap-2 text-base py-3" onclick="searchCombinations()">
         <i class="ph ph-magnifying-glass font-bold text-lg"></i>
-        <span id="search-btn-label">条件を満たす組み合わせを検索</span>
+        <span>条件を満たす組み合わせを検索</span>
       </button>
 
-      <!-- Search Results Container -->
       <div id="search-results" class="mt-5 space-y-2"></div>
     </section>
 
   </div>
 
   <script>
-    // --- Master Data ---
+    // --- マスタデータ ---
     const sub1Master = [
       { name: "ナイト", attributes: ["勇猛", "多種族"] },
       { name: "ゴブリン", attributes: ["意志", "レインボー・ロボティクス"] },
@@ -435,8 +337,41 @@
     let currentPartySize = 6;
     let targetSynergies = [];
 
-    window.onload = () => {
-      updatePartySlots(6);
+    // --- 編成人数の変更（選択済みキャラは維持） ---
+    function updatePartySlots(size) {
+      const container = document.getElementById('character-slots-container');
+      const existing = Array.from(container.querySelectorAll('.char-select')).map(s => s.value);
+      container.innerHTML = '';
+
+      let optionsHtml = '<option value="">-- 選択してください --</option>';
+      sub1Master.forEach(c => { optionsHtml += `<option value="${c.name}">${c.name}</option>`; });
+
+      for (let i = 0; i < size; i++) {
+        const div = document.createElement('div');
+        div.className = 'grid grid-cols-12 gap-2 items-center';
+        div.innerHTML = `
+          <div class="col-span-2 text-center text-xs font-bold text-slate-400 bg-black/5 py-2 rounded">${i + 1}</div>
+          <div class="col-span-10">
+            <select class="char-select fluent-select w-full" onchange="calculate()">${optionsHtml}</select>
+          </div>`;
+        container.appendChild(div);
+        if (existing[i]) div.querySelector('select').value = existing[i];
+      }
+    }
+
+    function updatePartySize() {
+      currentPartySize = parseInt(document.getElementById('party-size-select').value, 10);
+      document.getElementById('target-search-heading').innerText = `目標シナジー検索（${currentPartySize}体編成）`;
+      const countInput = document.getElementById('target-synergy-count');
+      countInput.max = currentPartySize;
+      if (parseInt(countInput.value, 10) > currentPartySize) countInput.value = currentPartySize;
+      updatePartySlots(currentPartySize);
+      calculate();
+    }
+
+    // --- 初期化 ---
+    window.addEventListener('DOMContentLoaded', () => {
+      updatePartySlots(currentPartySize);
 
       const select = document.getElementById('target-synergy-select');
       sub4Master.forEach(syn => {
@@ -446,117 +381,45 @@
         select.appendChild(opt);
       });
       renderTargetSynergies();
-    };
+    });
 
-    function updatePartySize() {
-      const size = parseInt(document.getElementById('party-size-select').value, 10);
-      currentPartySize = size;
-      
-      document.getElementById('target-search-heading').innerText = `目標シナジー検索（${size}体編成）`;
-      document.getElementById('target-synergy-count').max = size;
-      if (parseInt(document.getElementById('target-synergy-count').value, 10) > size) {
-        document.getElementById('target-synergy-count').value = size;
-      }
-
-      updatePartySlots(size);
-      calculate();
-    }
-
-    function updatePartySlots(size) {
-      const container = document.getElementById('character-slots-container');
-      const existingValues = Array.from(document.querySelectorAll('.char-select')).map(s => s.value);
-      
-      container.innerHTML = '';
-
-      let optionsHtml = '<option value="">-- 未選択 --</option>';
-      sub1Master.forEach(char => {
-        optionsHtml += `<option value="${char.name}">${char.name}</option>`;
-      });
-
-      for (let i = 0; i < size; i++) {
-        const div = document.createElement('div');
-        div.className = 'grid grid-cols-12 gap-2 items-center';
-
-        const val = existingValues[i] || '';
-
-        div.innerHTML = `
-          <div class="col-span-2 text-center text-xs font-bold text-slate-400 bg-black/5 py-2 rounded">
-            #${i + 1}
-          </div>
-          <div class="col-span-10">
-            <select class="char-select fluent-select w-full" onchange="calculate()">
-              ${optionsHtml}
-            </select>
-          </div>
-        `;
-        container.appendChild(div);
-
-        if (val) {
-          container.children[i].querySelector('select').value = val;
-        }
-      }
-    }
-
+    // --- 自動計算 ---
     function calculate() {
-      const selects = document.querySelectorAll('.char-select');
-      const selectedChars = Array.from(selects)
-        .map(s => s.value)
-        .filter(val => val !== "");
+      const selectedChars = Array.from(document.querySelectorAll('.char-select'))
+        .map(s => s.value).filter(v => v !== "");
 
       const selectedSet = new Set(selectedChars);
-      const availableCrafts = [];
-
-      sub2Master.forEach(recipe => {
-        const canCraft = recipe.materials.every(mat => selectedSet.has(mat));
-        if (canCraft) {
-          availableCrafts.push(recipe);
-        }
-      });
+      const availableCrafts = sub2Master.filter(r => r.materials.every(m => selectedSet.has(m)));
 
       const includeLegendary = document.getElementById('include-legendary').checked;
       let targetCharNames = [...selectedChars];
-
-      if (includeLegendary) {
-        const legendaryNames = availableCrafts.map(c => c.result);
-        targetCharNames = targetCharNames.concat(legendaryNames);
-      }
+      if (includeLegendary) targetCharNames = targetCharNames.concat(availableCrafts.map(c => c.result));
 
       const synergyCounts = {};
-      targetCharNames.forEach(charName => {
-        const charData = sub1Master.find(c => c.name === charName);
-        if (charData && charData.attributes) {
-          charData.attributes.forEach(attr => {
-            synergyCounts[attr] = (synergyCounts[attr] || 0) + 1;
-          });
-        }
+      targetCharNames.forEach(name => {
+        const data = sub1Master.find(c => c.name === name);
+        if (data) data.attributes.forEach(a => { synergyCounts[a] = (synergyCounts[a] || 0) + 1; });
       });
 
       const synergyContainer = document.getElementById('synergy-results');
-      const activeSynergies = Object.keys(synergyCounts);
-
-      if (activeSynergies.length === 0) {
+      const active = Object.keys(synergyCounts);
+      if (active.length === 0) {
         synergyContainer.innerHTML = `
           <p class="col-span-full text-slate-400 text-sm flex items-center gap-2 py-6 justify-center">
             <i class="ph ph-info text-lg"></i> キャラクターを選択してください。
           </p>`;
       } else {
-        let html = '';
-        activeSynergies.forEach(synName => {
-          const count = synergyCounts[synName];
+        synergyContainer.innerHTML = active.map(synName => {
           const synData = sub4Master.find(s => s.name === synName);
-          const effectText = synData ? synData.effect : "効果テキストなし";
-
-          html += `
-            <div class="fluent-card p-3.5 flex flex-col justify-between border-l-4 border-l-sky-500">
+          return `
+            <div class="fluent-card p-3.5 border-l-4 border-l-sky-500">
               <div class="flex items-center justify-between mb-1.5">
                 <span class="font-bold text-sm text-slate-800">${synName}</span>
-                <span class="fluent-badge-accent font-semibold">${count}体発動</span>
+                <span class="fluent-badge-accent">${synergyCounts[synName]}体発動</span>
               </div>
-              <p class="text-xs text-slate-600 leading-relaxed">${effectText}</p>
-            </div>
-          `;
-        });
-        synergyContainer.innerHTML = html;
+              <p class="text-xs text-slate-600 leading-relaxed">${synData ? synData.effect : "効果テキストなし"}</p>
+            </div>`;
+        }).join('');
       }
 
       const synthesisContainer = document.getElementById('synthesis-results');
@@ -566,42 +429,33 @@
             <i class="ph ph-ghost text-lg"></i> 作成可能な合成レシピはありません。
           </p>`;
       } else {
-        let craftHtml = '';
-        availableCrafts.forEach(craft => {
-          craftHtml += `
-            <div class="fluent-card p-3 flex items-center justify-between border-l-4 border-l-emerald-500 bg-emerald-50/20">
-              <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                  <i class="ph ph-sparkle text-sm"></i>
-                </div>
-                <div>
-                  <div class="text-xs text-slate-400">完成ユニット</div>
-                  <div class="font-bold text-sm text-slate-800">${craft.result}</div>
-                </div>
+        synthesisContainer.innerHTML = availableCrafts.map(craft => `
+          <div class="fluent-card p-3 flex items-center justify-between gap-3 border-l-4 border-l-emerald-500 bg-emerald-50/20">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <i class="ph ph-sparkle text-sm"></i>
               </div>
-              <div class="text-right">
-                <div class="text-[10px] text-slate-400">必要素材</div>
-                <div class="text-xs font-semibold text-slate-600">${craft.materials.join(' + ')}</div>
+              <div>
+                <div class="text-xs text-slate-400">完成</div>
+                <div class="font-bold text-sm text-slate-800">${craft.result}</div>
               </div>
             </div>
-          `;
-        });
-        synthesisContainer.innerHTML = craftHtml;
+            <div class="text-right">
+              <div class="text-[10px] text-slate-400">必要素材</div>
+              <div class="text-xs font-semibold text-slate-600">${craft.materials.join(' + ')}</div>
+            </div>
+          </div>`).join('');
       }
     }
 
+    // --- 目標シナジー ---
     function addTargetSynergy() {
       const name = document.getElementById('target-synergy-select').value;
       const count = parseInt(document.getElementById('target-synergy-count').value, 10);
-
       if (!name || isNaN(count)) return;
-
       const existing = targetSynergies.find(t => t.name === name);
-      if (existing) {
-        existing.count = count;
-      } else {
-        targetSynergies.push({ name, count });
-      }
+      if (existing) existing.count = count;
+      else targetSynergies.push({ name, count });
       renderTargetSynergies();
     }
 
@@ -616,22 +470,17 @@
         container.innerHTML = '<span class="text-xs text-slate-400 py-1">目標条件が設定されていません。上のメニューから追加してください。</span>';
         return;
       }
-
-      let html = '';
-      targetSynergies.forEach(t => {
-        html += `
-          <div class="inline-flex items-center gap-1.5 bg-sky-50 text-sky-800 border border-sky-200 text-xs px-3 py-1.5 rounded-full font-medium">
-            <span>${t.name}</span>
-            <span class="bg-sky-200 text-sky-900 text-[10px] px-1.5 py-0.5 rounded-full font-bold">${t.count}以上</span>
-            <button onclick="removeTargetSynergy('${t.name}')" class="hover:text-red-600 transition-colors ml-1">
-              <i class="ph ph-x-circle-fill text-sm"></i>
-            </button>
-          </div>
-        `;
-      });
-      container.innerHTML = html;
+      container.innerHTML = targetSynergies.map(t => `
+        <div class="inline-flex items-center gap-1.5 bg-sky-50 text-sky-800 border border-sky-200 text-xs px-3 py-1.5 rounded-full font-medium">
+          <span>${t.name}</span>
+          <span class="bg-sky-200 text-sky-900 text-[10px] px-1.5 py-0.5 rounded-full font-bold">${t.count}以上</span>
+          <button onclick="removeTargetSynergy('${t.name}')" class="hover:text-red-600 transition-colors ml-1">
+            <i class="ph ph-x-circle-fill text-sm"></i>
+          </button>
+        </div>`).join('');
     }
 
+    // --- 組み合わせ検索（全件走査・件数は打ち切らない） ---
     function searchCombinations() {
       const resultsContainer = document.getElementById('search-results');
       if (targetSynergies.length === 0) {
@@ -645,133 +494,125 @@
       resultsContainer.innerHTML = `
         <div class="p-4 text-center text-slate-500 text-xs">
           <i class="ph ph-spinner animate-spin text-lg text-sky-600 mb-1"></i>
-          <div>${currentPartySize}体構成の組合せを計算中...</div>
+          <div>検索中...</div>
         </div>`;
 
       setTimeout(() => {
-        const legendarySet = new Set(sub2Master.map(r => r.result));
-        const normalChars = sub1Master.filter(c => !legendarySet.has(c.name));
-
+        const T = targetSynergies.length;
+        const need = targetSynergies.map(t => t.count);
         const includeLegendary = document.getElementById('include-legendary').checked;
-        const matchedCombinations = [];
 
-        // Pruning pre-calculated values
-        const maxCounts = {};
-        targetSynergies.forEach(t => {
-          maxCounts[t.name] = 0;
-        });
+        const legendarySet = new Set(sub2Master.map(r => r.result));
+        const nameToIdx = {};
+        sub1Master.forEach((c, i) => { nameToIdx[c.name] = i; });
 
-        // Calculate maximum contribution per character for requested targets
-        const charTargetAttrCounts = normalChars.map(char => {
-          const map = {};
-          targetSynergies.forEach(t => { map[t.name] = 0; });
-          char.attributes.forEach(attr => {
-            if (map[attr] !== undefined) map[attr]++;
-          });
-          return { char, map };
-        });
+        // 各キャラの「目標シナジー」への寄与ベクトル
+        const vec = sub1Master.map(c => targetSynergies.map(t => c.attributes.includes(t.name) ? 1 : 0));
 
-        function combine(startIndex, currentCombo, currentCounts) {
-          const neededCount = currentPartySize - currentCombo.length;
+        const normalIdx = [];
+        sub1Master.forEach((c, i) => { if (!legendarySet.has(c.name)) normalIdx.push(i); });
+        const N = normalIdx.length;
 
-          // Branch pruning optimization
-          for (let k = 0; k < targetSynergies.length; k++) {
-            const target = targetSynergies[k];
-            const currentVal = currentCounts[target.name] || 0;
-            // Max potential assuming best remaining picks give at most +2 or +3
-            if (currentVal + (neededCount * 2) < target.count) {
-              return;
+        const recipes = sub2Master.map(r => ({
+          mats: r.materials.map(m => nameToIdx[m]),
+          vec: vec[nameToIdx[r.result]]
+        }));
+
+        const inCombo = new Array(sub1Master.length).fill(false);
+        const counts = new Array(T).fill(0);
+        const picked = [];
+        const shown = [];
+        let total = 0;
+
+        function leaf() {
+          let c = counts;
+          if (includeLegendary) {
+            c = counts.slice();
+            for (const r of recipes) {
+              if (r.mats.every(m => inCombo[m])) {
+                for (let k = 0; k < T; k++) c[k] += r.vec[k];
+              }
             }
           }
+          for (let k = 0; k < T; k++) if (c[k] < need[k]) return;
+          total++;
+          if (shown.length < 20) shown.push(picked.map(i => sub1Master[i].name));
+        }
 
-          if (currentCombo.length === currentPartySize) {
-            if (checkCondition(currentCombo, includeLegendary)) {
-              matchedCombinations.push([...currentCombo]);
-            }
-            return;
+        // 残り枠で作れる可能性のある伝説からの最大加算（到達不能な枝の判定用）
+        function legendaryBonus(k, remaining) {
+          let b = 0;
+          for (const r of recipes) {
+            if (r.vec[k] !== 1) continue;
+            const missing = new Set(r.mats.filter(m => !inCombo[m])).size;
+            if (missing <= remaining) b++;
+          }
+          return b;
+        }
+
+        const deadline = Date.now() + 10000;
+        let timedOut = false;
+        let nodes = 0;
+
+        function combine(start, depth) {
+          if (timedOut) return;
+          if ((++nodes & 0xffff) === 0 && Date.now() > deadline) { timedOut = true; return; }
+          if (depth === currentPartySize) { leaf(); return; }
+          const remaining = currentPartySize - depth;
+
+          // 確実に条件へ届かない枝を刈る
+          for (let k = 0; k < T; k++) {
+            if (counts[k] + remaining >= need[k]) continue;
+            if (!includeLegendary) return;
+            if (counts[k] + remaining + legendaryBonus(k, remaining) < need[k]) return;
           }
 
-          for (let i = startIndex; i < normalChars.length; i++) {
-            const charObj = charTargetAttrCounts[i];
-            currentCombo.push(charObj.char);
+          for (let p = start; p <= N - remaining; p++) {
+            const idx = normalIdx[p];
+            picked.push(idx);
+            inCombo[idx] = true;
+            const v = vec[idx];
+            for (let k = 0; k < T; k++) counts[k] += v[k];
 
-            const nextCounts = {};
-            targetSynergies.forEach(t => {
-              nextCounts[t.name] = (currentCounts[t.name] || 0) + charObj.map[t.name];
-            });
+            combine(p + 1, depth + 1);
 
-            combine(i + 1, currentCombo, nextCounts);
-            currentCombo.pop();
-
-            // Cap search to 50 matches for fast response
-            if (matchedCombinations.length >= 50) return;
+            for (let k = 0; k < T; k++) counts[k] -= v[k];
+            inCombo[idx] = false;
+            picked.pop();
           }
         }
 
-        const initialCounts = {};
-        targetSynergies.forEach(t => { initialCounts[t.name] = 0; });
+        combine(0, 0);
 
-        combine(0, [], initialCounts);
-
-        if (matchedCombinations.length === 0) {
+        if (total === 0) {
           resultsContainer.innerHTML = `
             <div class="p-4 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-lg flex items-center gap-2">
-              <i class="ph ph-ghost text-base"></i> 条件を満たす${currentPartySize}体の組み合わせは見つかりませんでした。
+              <i class="ph ph-ghost text-base"></i> 条件を満たす${currentPartySize}体の組み合わせは${timedOut ? '（10秒で探索を打ち切るまでに）' : ''}見つかりませんでした。
             </div>`;
-        } else {
-          let html = `
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                <i class="ph ph-check-circle text-sm"></i> 検索結果: ${matchedCombinations.length}件以上発見
-              </span>
-              <span class="text-[11px] text-slate-400">※上位20件表示 (${currentPartySize}体編成)</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1">
-          `;
-
-          const displayList = matchedCombinations.slice(0, 20);
-
-          displayList.forEach((combo, index) => {
-            const names = combo.map(c => c.name).join(' ・ ');
-            html += `
-              <div class="fluent-card p-2.5 text-xs bg-white/80">
-                <span class="font-bold text-sky-700 mr-1">パターン ${index + 1}:</span>
-                <span class="text-slate-700">${names}</span>
-              </div>
-            `;
-          });
-
-          html += `</div>`;
-          resultsContainer.innerHTML = html;
+          return;
         }
-      }, 30);
-    }
 
-    function checkCondition(combo, includeLegendary) {
-      const selectedSet = new Set(combo.map(c => c.name));
-      let targetNames = combo.map(c => c.name);
-
-      if (includeLegendary) {
-        sub2Master.forEach(recipe => {
-          if (recipe.materials.every(mat => selectedSet.has(mat))) {
-            targetNames.push(recipe.result);
-          }
+        let html = `
+          <div class="text-sm font-bold text-emerald-700 flex items-center gap-1 mb-2">
+            <i class="ph ph-check-circle text-base"></i> ヒット数: ${total.toLocaleString()} 件${timedOut ? '以上' : ''}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">`;
+        shown.forEach((names, i) => {
+          html += `
+            <div class="fluent-card p-2.5 text-xs">
+              <span class="font-bold text-sky-700 mr-1">パターン ${i + 1}:</span>
+              <span class="text-slate-700">${names.join(', ')}</span>
+            </div>`;
         });
-      }
-
-      const counts = {};
-      targetNames.forEach(charName => {
-        const charData = sub1Master.find(c => c.name === charName);
-        if (charData && charData.attributes) {
-          charData.attributes.forEach(attr => {
-            counts[attr] = (counts[attr] || 0) + 1;
-          });
+        html += `</div>`;
+        if (timedOut) {
+          html += `<p class="text-[11px] text-amber-700 mt-2">※組み合わせが多いため10秒で探索を打ち切りました。条件を増やすか、必要発動数を上げると絞り込めます。</p>`;
         }
-      });
-
-      return targetSynergies.every(target => {
-        return (counts[target.name] || 0) >= target.count;
-      });
+        if (total > shown.length) {
+          html += `<p class="text-[11px] text-slate-500 mt-2">※結果が多いため上位${shown.length}件を表示しています。</p>`;
+        }
+        resultsContainer.innerHTML = html;
+      }, 30);
     }
   </script>
 </body>
