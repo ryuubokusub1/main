@@ -200,6 +200,9 @@ if (error) throw new Error(error.message);
     return { v: String(VER), n: q.count || 0 };
   }
 };
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT' && UID) logout(); // 本当にサインアウトされた時だけ
+});
 async function call0(a, p) { if (!API[a]) throw new Error('不明な操作です'); return API[a](p || {}); }
 const call = (a, p) => Promise.race([call0(a, p), new Promise((_, rej) => setTimeout(() => rej(new Error('通信がタイムアウトしました')), 25000))]);
 function logout() {
