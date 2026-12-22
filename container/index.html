@@ -77,7 +77,7 @@ try { T = localStorage.getItem('t'); ME = localStorage.getItem('u'); } catch (e)
 
 // ===== Supabase 接続 =====
 const SB_URL = 'https://wrisdhkhqvrjafcqebvg.supabase.co';
-const SB_KEY = 'wFgnG78BSAgH-bh16NClPw_Z61GmuUV';
+const SB_KEY = 'sb_publishable_wFgnG78BSAgH-bh16NClPw_Z61GmuUV';
 const MAIL = '@mailinator.com'; // IDを疑似メールにする（実際にはメールは送られません。Confirm emailはOFFにすること）
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let UID = null, SEEN = 0, VER = 0, PM = {}, HM = {}, ch = null;
