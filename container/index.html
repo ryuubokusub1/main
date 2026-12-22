@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniSNS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<base target="_top">
+<style>
+:root{--bg:#fff;--fg:#0f1419;--sub:#657786;--line:#e1e8ed;--ac:#1d9bf0;--card:#f7f9fa}
+@media(prefers-color-scheme:dark){:root{--bg:#15202b;--fg:#e7e9ea;--sub:#8b98a5;--line:#38444d;--card:#1e2732}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Hiragino Sans",sans-serif}
+#wrap{max-width:600px;margin:0 auto;min-height:100vh;border-inline:1px solid var(--line)}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav a{flex:1;text-align:center;padding:10px;cursor:pointer;color:var(--sub)}
+nav a.on{color:var(--ac);border-bottom:2px solid var(--ac);font-weight:700}
+input,textarea,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{width:100%;resize:vertical;min-height:70px}
+button{background:var(--ac);color:#fff;border:0;cursor:pointer;font-weight:700}
+button.g{background:none;color:var(--sub);border:1px solid var(--line)}
+.box{padding:12px 14px;border-bottom:1px solid var(--line)}
+.p{padding:12px 14px;border-bottom:1px solid var(--line)}
+.p small,.sub{color:var(--sub)}
+.t{white-space:pre-wrap;word-break:break-word;margin:4px 0}
+.ac{display:flex;gap:22px;color:var(--sub)}
+.ac a,.p a{cursor:pointer}
+.ac a.on{color:var(--ac)}
+.row{display:flex;gap:8px;margin:6px 0}
+.row input{flex:1}
+.u{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between}
+#msgs{padding:10px 14px;min-height:50vh}
+.m{max-width:78%;margin:6px 0;padding:8px 12px;border-radius:14px;background:var(--card);white-space:pre-wrap;word-break:break-word}
+.m.me{background:var(--ac);color:#fff;margin-left:auto}
+.err{color:#e0245e;padding:4px 0}
+.p{display:flex;gap:10px}.pb{flex:1;min-width:0}
+.av{width:40px;height:40px;border-radius:50%;background:var(--ac) center/cover;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex:none;cursor:pointer}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.l{width:80px;height:80px;font-size:30px}
+.pi{max-width:100%;max-height:420px;border-radius:12px;margin:6px 0;border:1px solid var(--line)}
+.bd{background:#f4212e;color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="auth" class="box">
+    <h2>MiniSNS</h2>
+    <div class="row"><input id="aid" placeholder="ID（英数字と_）" autocapitalize="off"></div>
+    <div class="row"><input id="apw" type="password" placeholder="パスワード（6文字以上）"></div>
+    
+    <div class="row"><button id="bl">ログイン</button><button id="bs" class="g">新規登録</button></div>
+    <div id="aerr" class="err"></div>
+  </div>
+  <div id="app" hidden>
+    <header><b>MiniSNS</b><span><a class="sub" id="me" style="cursor:pointer"></a> <button class="g" id="lo">ログアウト</button></span></header>
+    <nav><a data-v="home">ホーム</a><a data-v="notif">通知<span class="bd" id="bd" hidden></span></a><a data-v="bms">ブックマーク</a><a data-v="dm">DM</a></nav>
+    <div id="main"></div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = t => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+let T = null, ME = null, view = 'home', arg = null, busy = false, editing = false, PIC = '', lastN = 0, epoch = 0, again = false;
+const IMG = (path) => `${SB_URL}/storage/v1/object/public/img/${path}`;
+const IC = {}; // GAS経由で取得した画像のキャッシュ
+const isrc = (id, w) => IC[id] || IMG(id, w);
+async function rcall(a, p) { const e = epoch, r = await call(a, p); if (e !== epoch) throw new Error('stale'); return r; }
+async function fb(el) { // 直接表示に失敗した画像だけGAS経由で読み込む
+  const id = el.dataset.fid; if (!id || el.dataset.f) return; el.dataset.f = 1;
+  try { IC[id] = IC[id] || await call('img', { id }); el.src = IC[id]; } catch (e) {}
+}
+const NT = { like: 'があなたの投稿にいいねしました', reply: 'があなたの投稿に返信しました', dm: 'からDMが届きました' };
+try { T = localStorage.getItem('t'); ME = localStorage.getItem('u'); } catch (e) {}
+
+// ===== Supabase 接続 =====
+const SB_URL = 'https://wrisdhkhqvrjafcqebvg.supabase.co';   // ← Project URL
+const SB_KEY = 'sb_publishable_wFgnG78BSAgH-bh16NClPw_Z61GmuUV';
+const MAIL = '@mailinator.com'; // IDを疑似メールにする（実際にはメールは送られません。Confirm emailはOFFにすること）
+const sb = supabase.createClient(SB_URL, SB_KEY);
+let UID = null, SEEN = 0, VER = 0, PM = {}, HM = {}, ch = null;
+const chk = e => { if (e) throw new Error(e.message); };
+const ms = t => new Date(t).getTime();
+const pf = id => PM[id] || { handle: '?', name: '?', icon: '' };
+async function profiles() {
+  const { data, error } = await sb.from('profiles').select('*'); chk(error);
+  PM = {}; HM = {}; data.forEach(p => { PM[p.id] = p; HM[p.handle] = p.id; });
+}
+async function start() {
+  const { data } = await sb.auth.getUser();
+  if (!data.user) throw new Error('メール確認が有効です。SupabaseのAuth設定で「Confirm email」をOFFにしてください');
+  UID = data.user.id; await profiles(); SEEN = ms(pf(UID).seen || 0);
+  if (!ch) ch = sb.channel('db').on('postgres_changes', { event: '*', schema: 'public' }, pl => { VER++; if (pl.table === 'profiles') profiles(); tick(); }).subscribe();
+  return { token: 'sb', uid: pf(UID).handle };
+}
+async function dec(rows) { // 投稿にいいね数・返信数などを付ける
+  if (!rows.length) return [];
+  const ids = rows.map(r => r.id);
+  const [L, B, R] = await Promise.all([
+    sb.from('likes').select('pid,uid').in('pid', ids),
+    sb.from('bms').select('pid').eq('uid', UID).in('pid', ids),
+    sb.from('posts').select('parent').in('parent', ids).eq('deleted', false)]);
+  [L, B, R].forEach(x => chk(x.error));
+  return rows.map(r => { const u = pf(r.uid); return {
+    id: r.id, uid: u.handle, name: u.name || u.handle, icon: u.icon || '', text: r.text, img: r.img || '', created: ms(r.created),
+    likes: L.data.filter(l => l.pid === r.id).length, liked: L.data.some(l => l.pid === r.id && l.uid === UID),
+    bm: B.data.some(b => b.pid === r.id), replies: R.data.filter(x => x.parent === r.id).length }; });
+}
+async function up(d) { // 画像(dataURL)をStorageへ
+  if (!d) return '';
+  const b = await (await fetch(d)).blob(), path = `${UID}/${Date.now()}.jpg`;
+  chk((await sb.storage.from('img').upload(path, b, { contentType: 'image/jpeg' })).error);
+  return path;
+}
+async function tg(t, pid) { // いいね・ブックマークの切り替え
+  const q = await sb.from(t).select('pid').eq('pid', pid).eq('uid', UID); chk(q.error);
+  if (q.data.length) { chk((await sb.from(t).delete().eq('pid', pid).eq('uid', UID)).error); return false; }
+  chk((await sb.from(t).insert({ pid, uid: UID })).error); return true;
+}
+const txt = (t, max, img) => { t = String(t || '').trim(); if (!t && !img) throw new Error('本文が空です'); if (t.length > max) throw new Error(max + '文字以内で入力してください'); return t; };
+const API = {
+  async signup(p) {
+    const id = String(p.id || '');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(id)) throw new Error('IDは英数字と_で3〜20文字です');
+    if (String(p.pw || '').length < 6) throw new Error('パスワードは6文字以上です');
+    const { error } = await sb.auth.signUp({ email: id.toLowerCase() + MAIL, password: p.pw, options: { data: { handle: id } } });
+    if (error) throw new Error(/registered|already|duplicate/i.test(error.message) ? 'そのIDは使用済みです' : error.message);
+    return start();
+  },
+  async login(p) {
+    const { error } = await sb.auth.signInWithPassword({ email: String(p.id).toLowerCase() + MAIL, password: String(p.pw) });
+    if (error) throw new Error('IDまたはパスワードが違います');
+    return start();
+  },
+  async tl() {
+    const q = await sb.from('posts').select('*').is('parent', null).eq('deleted', false).order('created', { ascending: false }).limit(100);
+    chk(q.error); return dec(q.data);
+  },
+  async thread(p) {
+    const a = await sb.from('posts').select('*').eq('id', p.pid).eq('deleted', false).single(); chk(a.error);
+    const r = await sb.from('posts').select('*').eq('parent', p.pid).eq('deleted', false).order('created'); chk(r.error);
+    const d = await dec([a.data, ...r.data]); return { post: d[0], replies: d.slice(1) };
+  },
+  async post(p) {
+    const img = await up(p.img), text = txt(p.text, 500, img);
+    chk((await sb.from('posts').insert({ uid: UID, text, parent: p.parent || null, img: img || null })).error); return true;
+  },
+  async del(p) { chk((await sb.from('posts').update({ deleted: true }).eq('id', p.pid).eq('uid', UID)).error); return true; },
+  like: p => tg('likes', p.pid),
+  bm: p => tg('bms', p.pid),
+  async bms() {
+    const b = await sb.from('bms').select('pid').eq('uid', UID); chk(b.error);
+    if (!b.data.length) return [];
+    const q = await sb.from('posts').select('*').in('id', b.data.map(x => x.pid)).eq('deleted', false).order('created', { ascending: false });
+    chk(q.error); return dec(q.data);
+  },
+  async dmList() {
+    const q = await sb.from('dms').select('from_id,to_id,created').order('created', { ascending: false }).limit(500); chk(q.error);
+    return Object.values(PM).filter(u => u.id !== UID).map(u => {
+      const d = q.data.find(x => x.from_id === u.id || x.to_id === u.id);
+      return { id: u.handle, name: u.name || u.handle, icon: u.icon || '', last: d ? ms(d.created) : 0 };
+    }).sort((a, b) => b.last - a.last);
+  },
+  async dm(p) {
+    const o = HM[p.to]; if (!o) throw new Error('宛先がいません');
+    const q = await sb.from('dms').select('*').or(`and(from_id.eq.${UID},to_id.eq.${o}),and(from_id.eq.${o},to_id.eq.${UID})`).order('created', { ascending: false }).limit(200);
+    chk(q.error);
+    return q.data.reverse().map(d => ({ from: pf(d.from_id).handle, text: d.text, img: d.img || '', created: ms(d.created) }));
+  },
+  async dmSend(p) {
+    const o = HM[p.to]; if (!o) throw new Error('宛先がいません');
+    const img = await up(p.img), text = txt(p.text, 1000, img);
+    chk((await sb.from('dms').insert({ from_id: UID, to_id: o, text, img: img || null })).error); return true;
+  },
+  async user(p) {
+    const id = HM[p.id || pf(UID).handle]; if (!id) throw new Error('ユーザーが見つかりません');
+    const u = pf(id);
+    const q = await sb.from('posts').select('*').eq('uid', id).eq('deleted', false).order('created', { ascending: false }).limit(50); chk(q.error);
+    return { id: u.handle, name: u.name || u.handle, icon: u.icon || '', bio: u.bio || '', posts: await dec(q.data) };
+  },
+  async setProfile(p) {
+    const u = { name: String(p.name || '').trim().slice(0, 20) || pf(UID).handle, bio: String(p.bio || '').slice(0, 160) };
+    if (p.icon) u.icon = await up(p.icon);
+    chk((await sb.from('profiles').update(u).eq('id', UID)).error); await profiles(); return true;
+  },
+  async notifs() {
+    const q = await sb.from('notifs').select('*').order('created', { ascending: false }).limit(50); chk(q.error);
+    const ids = [...new Set(q.data.map(n => n.pid).filter(Boolean))], T2 = {};
+    if (ids.length) { const r = await sb.from('posts').select('id,text').in('id', ids); chk(r.error); r.data.forEach(x => T2[x.id] = x.text); }
+    const list = q.data.map(n => { const u = pf(n.from_id); return {
+      type: n.type, from: u.handle, pid: n.pid || '', created: ms(n.created), unread: ms(n.created) > SEEN,
+      name: u.name || u.handle, icon: u.icon || '', snippet: (T2[n.pid] || '').slice(0, 40) }; });
+    const s = await sb.rpc('mark_seen'); chk(s.error); SEEN = ms(s.data);
+    return list;
+  },
+  async ping() {
+    const q = await sb.from('notifs').select('id', { count: 'exact', head: true }).gt('created', new Date(SEEN).toISOString()); chk(q.error);
+    return { v: String(VER), n: q.count || 0 };
+  }
+};
+async function call0(a, p) { if (!API[a]) throw new Error('不明な操作です'); return API[a](p || {}); }
+const call = (a, p) => Promise.race([call0(a, p), new Promise((_, rej) => setTimeout(() => rej(new Error('通信がタイムアウトしました')), 25000))]);
+function logout() {
+  try { sb.auth.signOut(); } catch (e) {}
+  UID = null;
+  T = ME = null;
+  try { localStorage.clear(); } catch (e) {}
+  $('#app').hidden = true; $('#auth').hidden = false;
+}
+function enter(r) {
+  T = r.token; ME = r.uid;
+  try { localStorage.setItem('t', T); localStorage.setItem('u', ME); } catch (e) {}
+  $('#auth').hidden = true; $('#app').hidden = false; $('#me').textContent = '@' + ME;
+  show('home');
+}
+async function doAuth(a) {
+  $('#aerr').textContent = '';
+  try { enter(await call(a, { id: $('#aid').value.trim(), pw: $('#apw').value })); }
+  catch (e) { $('#aerr').textContent = e.message; }
+}
+$('#bl').onclick = () => doAuth('login');
+$('#bs').onclick = () => doAuth('signup');
+$('#lo').onclick = logout;
+$('#me').onclick = () => show('prof', ME);
+document.querySelectorAll('nav a').forEach(a => a.onclick = () => show(a.dataset.v));
+
+const av = (u, i, n, c = '') => `<div class="av ${c}" data-u="${esc(u)}">${i ? `<img data-fid="${esc(i)}" src="${isrc(i, 200)}" onerror="fb(this)">` : esc((n || u)[0].toUpperCase())}</div>`;
+function card(p) {
+  return `<div class="p" data-id="${p.id}">${av(p.uid, p.icon, p.name)}<div class="pb"><b data-u="${esc(p.uid)}" style="cursor:pointer">${esc(p.name)}</b> <small>@${esc(p.uid)} · ${fmt(p.created)}</small>${p.uid === ME ? ' <a data-a="del" class="sub">削除</a>' : ''}
+  <div class="t">${esc(p.text)}</div>${p.img ? `<img class="pi" loading="lazy" data-fid="${esc(p.img)}" src="${isrc(p.img, 1000)}" onerror="fb(this)">` : ''}
+  <div class="ac"><a data-a="th">💬 ${p.replies}</a><a data-a="lk" class="${p.liked ? 'on' : ''}">${p.liked ? '♥' : '♡'} ${p.likes}</a><a data-a="bm" class="${p.bm ? 'on' : ''}">${p.bm ? '★' : '☆'}</a></div></div></div>`;
+}
+const composer = (ph, lb, mx) => `<div class="box"><textarea id="tx" maxlength="${mx}" placeholder="${ph}"></textarea><div id="pv"></div><div class="row"><button id="send">${lb}</button><button class="g" id="pic">📷 画像</button><span class="err" id="perr"></span></div></div>`;
+// 画像を選んで縮小（sq=trueなら正方形に切り抜き）してJPEGのdataURLを返す
+function pick(max, sq) {
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    i.onchange = () => {
+      const f = i.files[0]; if (!f) return res('');
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas'), x = c.getContext('2d');
+        if (sq) {
+          const s = Math.min(im.width, im.height); c.width = c.height = max;
+          x.fillStyle = '#fff'; x.fillRect(0, 0, max, max);
+          x.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, max, max);
+        } else {
+          const k = Math.min(1, max / Math.max(im.width, im.height));
+          c.width = im.width * k; c.height = im.height * k;
+          x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        }
+        res(c.toDataURL('image/jpeg', .82));
+      };
+      im.onerror = () => res('');
+      im.src = URL.createObjectURL(f);
+    };
+    i.click();
+  });
+}
+function setBadge(n) {
+  $('#bd').textContent = n; $('#bd').hidden = !n;
+  if (n > lastN && window.Notification && Notification.permission === 'granted') {
+    try { new Notification('MiniSNS', { body: `新しい通知が${n}件あります` }); } catch (e) {}
+  }
+  lastN = n;
+}
+function editProf(r) {
+  editing = true; let ic = '';
+  $('#list').innerHTML = `<div class="box"><div class="row" style="align-items:center"><div id="ip">${av(r.id, r.icon, r.name, 'l')}</div><button class="g" id="ib">アイコン変更</button></div><div class="row"><input id="pn" maxlength="20" placeholder="表示名" value="${esc(r.name)}"></div><textarea id="pbio" maxlength="160" placeholder="自己紹介">${esc(r.bio)}</textarea><div class="row"><button id="ps">保存</button><button class="g" id="pc">キャンセル</button><span class="err" id="perr"></span></div></div>`;
+  $('#ib').onclick = async () => { ic = await pick(200, true) || ic; if (ic) $('#ip').innerHTML = `<div class="av l" style="background-image:url(${ic})"></div>`; };
+  $('#pc').onclick = () => show('prof', ME);
+  $('#ps').onclick = async () => {
+    $('#ps').disabled = true;
+    try { await call('setProfile', { name: $('#pn').value, bio: $('#pbio').value, icon: ic }); show('prof', ME); }
+    catch (e) { $('#perr').textContent = e.message; $('#ps').disabled = false; }
+  };
+}
+
+function show(v, a) {
+  view = v; arg = a || null; PIC = ''; editing = false; epoch++;
+  document.querySelectorAll('nav a').forEach(x => x.classList.toggle('on', x.dataset.v === (v === 'thread' || v === 'prof' ? 'home' : v === 'chat' ? 'dm' : v)));
+  const m = $('#main'), back = `<div class="box"><a id="back" class="sub" style="cursor:pointer">← 戻る</a>${v === 'chat' ? ' <b>@' + esc(a) + '</b>' : ''}</div>`;
+  if (v === 'home') m.innerHTML = composer('いまどうしてる？', '投稿', 500) + '<div id="list"><div class="box sub">読み込み中…</div></div>';
+  else if (v === 'thread') m.innerHTML = back + '<div id="list"><div class="box sub">読み込み中…</div></div>' + composer('返信を投稿', '返信', 500);
+  else if (v === 'chat') m.innerHTML = back + '<div id="msgs"></div>' + composer('メッセージ', '送信', 1000);
+  else m.innerHTML = (v === 'prof' ? back : '') + '<div id="list"><div class="box sub">読み込み中…</div></div>';
+  const b = $('#back'); if (b) b.onclick = () => show(v === 'chat' ? 'dm' : 'home');
+  const s = $('#send'); if (s) s.onclick = send;
+  const pc = $('#pic');
+  if (pc) pc.onclick = async () => { PIC = await pick(1200); $('#pv').innerHTML = PIC ? `<img class="pi" style="max-height:140px" src="${PIC}">` : ''; };
+  if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
+  refresh();
+}
+async function send() {
+  const text = $('#tx').value; $('#perr').textContent = '送信中…'; $('#send').disabled = true;
+  try {
+    if (view === 'chat') await call('dmSend', { to: arg, text, img: PIC });
+    else await call('post', { text, parent: view === 'thread' ? arg : '', img: PIC });
+    $('#tx').value = ''; PIC = ''; $('#pv').innerHTML = ''; $('#perr').textContent = ''; refresh();
+  } catch (e) { $('#perr').textContent = e.message; }
+  $('#send').disabled = false;
+}
+async function refresh() {
+  if (!T || editing) return false;
+  if (busy) { again = true; return false; } // 実行中なら終わった直後にもう一度
+  busy = true; let ok = false;
+  try {
+    if (view === 'home') $('#list').innerHTML = (await rcall('tl')).map(card).join('') || '<div class="box sub">まだ投稿がありません</div>';
+    else if (view === 'bms') $('#list').innerHTML = (await rcall('bms')).map(card).join('') || '<div class="box sub">ブックマークはありません</div>';
+    else if (view === 'thread') { const r = await rcall('thread', { pid: arg }); $('#list').innerHTML = card(r.post) + r.replies.map(card).join(''); }
+    else if (view === 'notif') {
+      const r = await rcall('notifs');
+      $('#list').innerHTML = r.map(n => `<div class="p nt" data-n="${n.type}" data-pid="${n.pid}" data-from="${esc(n.from)}" style="cursor:pointer${n.unread ? ';background:var(--card)' : ''}">${av(n.from, n.icon, n.name)}<div class="pb"><b>${esc(n.name)}</b> ${NT[n.type] || ''}<div class="sub">${esc(n.snippet)}</div><small class="sub">${fmt(n.created)}</small></div></div>`).join('') || '<div class="box sub">通知はありません</div>';
+      setBadge(0);
+    } else if (view === 'prof') {
+      const r = await rcall('user', { id: arg });
+      $('#list').innerHTML = `<div class="box"><div style="display:flex;gap:14px;align-items:center">${av(r.id, r.icon, r.name, 'l')}<div><b style="font-size:18px">${esc(r.name)}</b><div class="sub">@${esc(r.id)}</div></div></div><div class="t">${esc(r.bio)}</div>${r.id === ME ? '<button class="g" id="ed">プロフィールを編集</button>' : ''}</div>` + r.posts.map(card).join('');
+      const e = $('#ed'); if (e) e.onclick = () => editProf(r);
+    } else if (view === 'dm') $('#list').innerHTML = (await rcall('dmList')).map(u => `<div class="u" data-to="${esc(u.id)}"><span style="display:flex;gap:10px;align-items:center">${av(u.id, u.icon, u.name)}<b>${esc(u.name)}</b><span class="sub">@${esc(u.id)}</span></span><small class="sub">${u.last ? fmt(u.last) : ''}</small></div>`).join('') || '<div class="box sub">他のユーザーがいません</div>';
+    else if (view === 'chat') {
+      const el = $('#msgs'), bottom = el.scrollHeight - el.clientHeight - window.scrollY < 80 || !el.innerHTML;
+      el.innerHTML = (await rcall('dm', { to: arg })).map(d => `<div class="m ${d.from === ME ? 'me' : ''}">${esc(d.text)}${d.img ? `<img class="pi" style="max-height:240px" loading="lazy" data-fid="${esc(d.img)}" src="${isrc(d.img, 800)}" onerror="fb(this)">` : ''}<div style="font-size:11px;opacity:.7">${fmt(d.created)}</div></div>`).join('');
+      if (bottom) window.scrollTo(0, document.body.scrollHeight);
+    }
+    ok = true;
+  } catch (e) {}
+  busy = false;
+  if (again) { again = false; refresh(); }
+  return ok;
+}
+$('#main').onclick = async e => {
+  const u = e.target.closest('.u'); if (u) return show('chat', u.dataset.to);
+  const nt = e.target.closest('.nt'); if (nt) return nt.dataset.n === 'dm' ? show('chat', nt.dataset.from) : show('thread', nt.dataset.pid);
+  const pu = e.target.closest('[data-u]'); if (pu) return show('prof', pu.dataset.u);
+  const a = e.target.closest('[data-a]'), c = e.target.closest('.p'); if (!a || !c) return;
+  const pid = c.dataset.id;
+  try {
+    if (a.dataset.a === 'th') return show('thread', pid);
+    if (a.dataset.a === 'lk') {
+      const on = !a.classList.contains('on'), n = parseInt(a.textContent.replace(/\D/g, '') || '0') + (on ? 1 : -1);
+      a.classList.toggle('on', on); a.textContent = (on ? '♥ ' : '♡ ') + Math.max(0, n);
+      await call('like', { pid });
+    }
+    if (a.dataset.a === 'bm') {
+      const on = !a.classList.contains('on'); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆';
+      await call('bm', { pid });
+    }
+    if (a.dataset.a === 'del') { if (!confirm('削除しますか？')) return; await call('del', { pid }); if (view === 'thread' && pid === arg) return show('home'); }
+    refresh();
+  } catch (er) { alert(er.message); refresh(); }
+};
+let lastV = '', ticking = false;
+async function tick() { // 軽い確認だけ毎回行い、変化があったときだけ一覧を取り直す
+  if (document.hidden || !T || ticking) return; ticking = true;
+  try {
+    const r = await call('ping');
+    if (view !== 'notif') setBadge(r.n);
+    if (r.v !== lastV && await refresh()) lastV = r.v;
+  } catch (e) {}
+  ticking = false;
+}
+setInterval(tick, 30000); // 通常はRealtimeで即時更新。これは保険
+document.addEventListener('visibilitychange', tick);
+T = null;
+sb.auth.getSession().then(async ({ data }) => { if (data.session) { try { enter(await start()); } catch (e) {} } });
+</script>
+</body>
+</html>
