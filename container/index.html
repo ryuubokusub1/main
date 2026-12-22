@@ -131,7 +131,7 @@ const API = {
   },
   async login(p) {
     const { error } = await sb.auth.signInWithPassword({ email: String(p.id).toLowerCase() + MAIL, password: String(p.pw) });
-    if (error) throw new Error('IDまたはパスワードが違います');
+if (error) throw new Error(error.message);
     return start();
   },
   async tl() {
