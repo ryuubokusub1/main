@@ -40,6 +40,11 @@ button.g{background:none;color:var(--sub);border:1px solid var(--line)}
 .av.l{width:80px;height:80px;font-size:30px}
 .pi{max-width:100%;max-height:420px;border-radius:12px;margin:6px 0;border:1px solid var(--line)}
 .bd{background:#f4212e;color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:4px}
+select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+.avw{position:relative;flex:none;display:inline-block}
+.st{position:absolute;font-size:12px;line-height:1;background:var(--bg);border-radius:50%;padding:1px;font-style:normal}
+.st.h{top:-4px;right:-6px}
+.st.a{bottom:-4px;right:-6px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -86,7 +91,7 @@ const ms = t => new Date(t).getTime();
 const pf = id => PM[id] || { handle: '?', name: '?', icon: '' };
 async function profiles() {
   const { data, error } = await sb.from('profiles').select('*'); chk(error);
-  PM = {}; HM = {}; data.forEach(p => { PM[p.id] = p; HM[p.handle] = p.id; });
+  PM = {}; HM = {};   data.forEach(p => { PM[p.id] = p; HM[p.handle] = p.id; STAT[p.handle] = { h: p.health, a: p.avail }; });
 }
 async function start() {
   const { data } = await sb.auth.getUser();
@@ -185,6 +190,10 @@ if (error) throw new Error(error.message);
     if (p.icon) u.icon = await up(p.icon);
     chk((await sb.from('profiles').update(u).eq('id', UID)).error); await profiles(); return true;
   },
+    async setStatus(p) {
+    const h = HL[p.h] !== undefined ? p.h : '', a = AL[p.a] !== undefined ? p.a : '';
+    chk((await sb.from('profiles').update({ health: h, avail: a }).eq('id', UID)).error); await profiles(); return true;
+  },
   async notifs() {
     const q = await sb.from('notifs').select('*').order('created', { ascending: false }).limit(50); chk(q.error);
     const ids = [...new Set(q.data.map(n => n.pid).filter(Boolean))], T2 = {};
@@ -229,7 +238,14 @@ $('#lo').onclick = logout;
 $('#me').onclick = () => show('prof', ME);
 document.querySelectorAll('nav a').forEach(a => a.onclick = () => show(a.dataset.v));
 
-const av = (u, i, n, c = '') => `<div class="av ${c}" data-u="${esc(u)}">${i ? `<img data-fid="${esc(i)}" src="${isrc(i, 200)}" onerror="fb(this)">` : esc((n || u)[0].toUpperCase())}</div>`;
+const HL = { '': '未設定', good: '元気', ok: 'まあまあ', bad: '不調', rest: '休養中' };
+const HI = { good: '😊', ok: '🙂', bad: '😷', rest: '🤒' };
+const AL = { '': '未設定', call: '電話OK', text: 'チャットのみ', busy: '話せない' };
+const AI = { call: '🟢', text: '🟡', busy: '🔴' };
+const STAT = {}; // ハンドル → {h, a}
+const optList = (m, ic, cur) => Object.entries(m).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${ic[k] ? ic[k] + ' ' : ''}${v}</option>`).join('');
+const badge = u => { const s = STAT[u] || {}; return (HI[s.h] ? `<i class="st h" title="${HL[s.h]}">${HI[s.h]}</i>` : '') + (AI[s.a] ? `<i class="st a" title="${AL[s.a]}">${AI[s.a]}</i>` : ''); };
+const av = (u, i, n, c = '') => `<span class="avw"><div class="av ${c}" data-u="${esc(u)}">${i ? `<img data-fid="${esc(i)}" src="${isrc(i, 200)}" onerror="fb(this)">` : esc((n || u)[0].toUpperCase())}</div>${badge(u)}</span>`;
 function card(p) {
   return `<div class="p" data-id="${p.id}">${av(p.uid, p.icon, p.name)}<div class="pb"><b data-u="${esc(p.uid)}" style="cursor:pointer">${esc(p.name)}</b> <small>@${esc(p.uid)} · ${fmt(p.created)}</small>${p.uid === ME ? ' <a data-a="del" class="sub">削除</a>' : ''}
   <div class="t">${esc(p.text)}</div>${p.img ? `<img class="pi" loading="lazy" data-fid="${esc(p.img)}" src="${isrc(p.img, 1000)}" onerror="fb(this)">` : ''}
@@ -319,8 +335,16 @@ async function refresh() {
       setBadge(0);
     } else if (view === 'prof') {
       const r = await rcall('user', { id: arg });
-      $('#list').innerHTML = `<div class="box"><div style="display:flex;gap:14px;align-items:center">${av(r.id, r.icon, r.name, 'l')}<div><b style="font-size:18px">${esc(r.name)}</b><div class="sub">@${esc(r.id)}</div></div></div><div class="t">${esc(r.bio)}</div>${r.id === ME ? '<button class="g" id="ed">プロフィールを編集</button>' : ''}</div>` + r.posts.map(card).join('');
+      const own = r.id === ME, s = STAT[r.id] || {};
+      const st = own
+        ? `<div class="row"><select id="sh">${optList(HL, HI, s.h || '')}</select><select id="sa">${optList(AL, AI, s.a || '')}</select></div>`
+        : `<div class="sub">体調：${HL[s.h || ''] || '未設定'} ／ 通話：${AL[s.a || ''] || '未設定'}</div>`;
+      $('#list').innerHTML = `<div class="box"><div style="display:flex;gap:14px;align-items:center">${av(r.id, r.icon, r.name, 'l')}<div><b style="font-size:18px">${esc(r.name)}</b><div class="sub">@${esc(r.id)}</div></div></div><div class="t">${esc(r.bio)}</div>${st}${own ? '<button class="g" id="ed">プロフィールを編集</button>' : ''}</div>` + r.posts.map(card).join('');
       const e = $('#ed'); if (e) e.onclick = () => editProf(r);
+      if (own) {
+        const f = async () => { try { await call('setStatus', { h: $('#sh').value, a: $('#sa').value }); } catch (x) { alert(x.message); } };
+        $('#sh').onchange = f; $('#sa').onchange = f;
+      }
     } else if (view === 'dm') $('#list').innerHTML = (await rcall('dmList')).map(u => `<div class="u" data-to="${esc(u.id)}"><span style="display:flex;gap:10px;align-items:center">${av(u.id, u.icon, u.name)}<b>${esc(u.name)}</b><span class="sub">@${esc(u.id)}</span></span><small class="sub">${u.last ? fmt(u.last) : ''}</small></div>`).join('') || '<div class="box sub">他のユーザーがいません</div>';
     else if (view === 'chat') {
       const el = $('#msgs'), bottom = el.scrollHeight - el.clientHeight - window.scrollY < 80 || !el.innerHTML;
