@@ -40,11 +40,12 @@ button.g{background:none;color:var(--sub);border:1px solid var(--line)}
 .av.l{width:80px;height:80px;font-size:30px}
 .pi{max-width:100%;max-height:420px;border-radius:12px;margin:6px 0;border:1px solid var(--line)}
 .bd{background:#f4212e;color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:4px}
+nav a{white-space:nowrap;padding:10px 2px;font-size:14px}
 select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
-.avw{position:relative;flex:none;display:inline-block}
-.st{position:absolute;font-size:12px;line-height:1;background:var(--bg);border-radius:50%;padding:1px;font-style:normal}
-.st.h{top:-4px;right:-6px}
-.st.a{bottom:-4px;right:-6px}
+.avw{position:relative;flex:none;display:inline-block;align-self:flex-start}
+.st{position:absolute;font-size:12px;line-height:1;background:var(--bg);border-radius:50%;padding:1px;font-style:normal;right:-6px}
+.st.h{top:-4px}.st.a{bottom:-4px}
+.done{text-decoration:line-through;opacity:.5}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -60,7 +61,7 @@ select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
   </div>
   <div id="app" hidden>
     <header><b>MiniSNS</b><span><a class="sub" id="me" style="cursor:pointer"></a> <button class="g" id="lo">ログアウト</button></span></header>
-    <nav><a data-v="home">ホーム</a><a data-v="notif">通知<span class="bd" id="bd" hidden></span></a><a data-v="bms">ブックマーク</a><a data-v="dm">DM</a></nav>
+    <nav><a data-v="home">ホーム</a><a data-v="notif">通知<span class="bd" id="bd" hidden></span></a><a data-v="bms">★栞</a><a data-v="memo">日記/ToDo</a><a data-v="dm">DM</a></nav>
     <div id="main"></div>
   </div>
 </div>
@@ -91,7 +92,7 @@ const ms = t => new Date(t).getTime();
 const pf = id => PM[id] || { handle: '?', name: '?', icon: '' };
 async function profiles() {
   const { data, error } = await sb.from('profiles').select('*'); chk(error);
-  PM = {}; HM = {};   data.forEach(p => { PM[p.id] = p; HM[p.handle] = p.id; STAT[p.handle] = { h: p.health, a: p.avail }; });
+  PM = {}; HM = {}; data.forEach(p => { PM[p.id] = p; HM[p.handle] = p.id; STAT[p.handle] = { h: p.health, a: p.avail }; });
 }
 async function start() {
   const { data } = await sb.auth.getUser();
@@ -108,7 +109,10 @@ async function dec(rows) { // 投稿にいいね数・返信数などを付け�
     sb.from('bms').select('pid').eq('uid', UID).in('pid', ids),
     sb.from('posts').select('parent').in('parent', ids).eq('deleted', false)]);
   [L, B, R].forEach(x => chk(x.error));
+  const pids = [...new Set(rows.map(r => r.parent).filter(Boolean))], to = {};
+  if (pids.length) { const q = await sb.from('posts').select('id,uid').in('id', pids); chk(q.error); q.data.forEach(x => to[x.id] = pf(x.uid).handle); }
   return rows.map(r => { const u = pf(r.uid); return {
+    parent: r.parent || '', to: to[r.parent] || '',
     id: r.id, uid: u.handle, name: u.name || u.handle, icon: u.icon || '', text: r.text, img: r.img || '', created: ms(r.created),
     likes: L.data.filter(l => l.pid === r.id).length, liked: L.data.some(l => l.pid === r.id && l.uid === UID),
     bm: B.data.some(b => b.pid === r.id), replies: R.data.filter(x => x.parent === r.id).length }; });
@@ -136,11 +140,11 @@ const API = {
   },
   async login(p) {
     const { error } = await sb.auth.signInWithPassword({ email: String(p.id).toLowerCase() + MAIL, password: String(p.pw) });
-if (error) throw new Error(error.message);
+    if (error) throw new Error('IDまたはパスワードが違います');
     return start();
   },
   async tl() {
-    const q = await sb.from('posts').select('*').is('parent', null).eq('deleted', false).order('created', { ascending: false }).limit(100);
+    const q = await sb.from('posts').select('*').eq('deleted', false).order('created', { ascending: false }).limit(100);
     chk(q.error); return dec(q.data);
   },
   async thread(p) {
@@ -186,14 +190,20 @@ if (error) throw new Error(error.message);
     return { id: u.handle, name: u.name || u.handle, icon: u.icon || '', bio: u.bio || '', posts: await dec(q.data) };
   },
   async setProfile(p) {
+    if (p.topic !== undefined) {
+      if (p.topic && !/^[A-Za-z0-9_-]{16,64}$/.test(p.topic)) throw new Error('通知トピックは英数字で16〜64文字にしてください');
+      chk((await sb.from('push').upsert({ uid: UID, topic: p.topic })).error);
+    }
     const u = { name: String(p.name || '').trim().slice(0, 20) || pf(UID).handle, bio: String(p.bio || '').slice(0, 160) };
     if (p.icon) u.icon = await up(p.icon);
     chk((await sb.from('profiles').update(u).eq('id', UID)).error); await profiles(); return true;
   },
-    async setStatus(p) {
-    const h = HL[p.h] !== undefined ? p.h : '', a = AL[p.a] !== undefined ? p.a : '';
-    chk((await sb.from('profiles').update({ health: h, avail: a }).eq('id', UID)).error); await profiles(); return true;
-  },
+  async setStatus(p) { chk((await sb.from('profiles').update({ health: p.h, avail: p.a }).eq('id', UID)).error); await profiles(); return true; },
+  async notes() { const q = await sb.from('notes').select('*').order('created', { ascending: false }).limit(300); chk(q.error); return q.data; },
+  async noteAdd(p) { chk((await sb.from('notes').insert({ uid: UID, kind: p.kind, text: txt(p.text, 2000), shared: p.shared })).error); return true; },
+  async noteDone(p) { chk((await sb.from('notes').update({ done: p.done }).eq('id', p.id)).error); return true; },
+  async noteDel(p) { chk((await sb.from('notes').delete().eq('id', p.id)).error); return true; },
+  async getTopic() { const q = await sb.from('push').select('topic').eq('uid', UID).maybeSingle(); chk(q.error); return q.data ? q.data.topic : ''; },
   async notifs() {
     const q = await sb.from('notifs').select('*').order('created', { ascending: false }).limit(50); chk(q.error);
     const ids = [...new Set(q.data.map(n => n.pid).filter(Boolean))], T2 = {};
@@ -209,9 +219,6 @@ if (error) throw new Error(error.message);
     return { v: String(VER), n: q.count || 0 };
   }
 };
-sb.auth.onAuthStateChange((event, session) => {
-  if (event === 'SIGNED_OUT' && UID) logout(); // 本当にサインアウトされた時だけ
-});
 async function call0(a, p) { if (!API[a]) throw new Error('不明な操作です'); return API[a](p || {}); }
 const call = (a, p) => Promise.race([call0(a, p), new Promise((_, rej) => setTimeout(() => rej(new Error('通信がタイムアウトしました')), 25000))]);
 function logout() {
@@ -238,17 +245,17 @@ $('#lo').onclick = logout;
 $('#me').onclick = () => show('prof', ME);
 document.querySelectorAll('nav a').forEach(a => a.onclick = () => show(a.dataset.v));
 
-const HL = { '': '未設定', good: '元気', ok: 'まあまあ', bad: '不調', rest: '休養中' };
+const HL = { '': '体調：未設定', good: '元気', ok: 'まあまあ', bad: '不調', rest: '休養中' };
 const HI = { good: '😊', ok: '🙂', bad: '😷', rest: '🤒' };
-const AL = { '': '未設定', call: '電話OK', text: 'チャットのみ', busy: '話せない' };
+const AL = { '': '通話：未設定', call: '電話OK', text: 'チャットのみ', busy: '話せない' };
 const AI = { call: '🟢', text: '🟡', busy: '🔴' };
-const STAT = {}; // ハンドル → {h, a}
+const STAT = {};
 const optList = (m, ic, cur) => Object.entries(m).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${ic[k] ? ic[k] + ' ' : ''}${v}</option>`).join('');
-const badge = u => { const s = STAT[u] || {}; return (HI[s.h] ? `<i class="st h" title="${HL[s.h]}">${HI[s.h]}</i>` : '') + (AI[s.a] ? `<i class="st a" title="${AL[s.a]}">${AI[s.a]}</i>` : ''); };
-const av = (u, i, n, c = '') => `<span class="avw"><div class="av ${c}" data-u="${esc(u)}">${i ? `<img data-fid="${esc(i)}" src="${isrc(i, 200)}" onerror="fb(this)">` : esc((n || u)[0].toUpperCase())}</div>${badge(u)}</span>`;
+const badge = u => { const x = STAT[u] || {}; return (HI[x.h] ? `<i class="st h">${HI[x.h]}</i>` : '') + (AI[x.a] ? `<i class="st a">${AI[x.a]}</i>` : ''); };
+const av = (u, i, n, c = '') => `<span class="avw"><div class="av ${c}" data-u="${esc(u)}">${i ? `<img src="${isrc(i, 200)}">` : esc((n || u)[0].toUpperCase())}</div>${badge(u)}</span>`;
 function card(p) {
   return `<div class="p" data-id="${p.id}">${av(p.uid, p.icon, p.name)}<div class="pb"><b data-u="${esc(p.uid)}" style="cursor:pointer">${esc(p.name)}</b> <small>@${esc(p.uid)} · ${fmt(p.created)}</small>${p.uid === ME ? ' <a data-a="del" class="sub">削除</a>' : ''}
-  <div class="t">${esc(p.text)}</div>${p.img ? `<img class="pi" loading="lazy" data-fid="${esc(p.img)}" src="${isrc(p.img, 1000)}" onerror="fb(this)">` : ''}
+  ${p.parent ? `<div><a class="sub" data-a="up" data-up="${p.parent}">↩ ${p.to ? '@' + esc(p.to) + ' への' : ''}返信</a></div>` : ''}<div class="t">${esc(p.text)}</div>${p.img ? `<img class="pi" loading="lazy" data-fid="${esc(p.img)}" src="${isrc(p.img, 1000)}" onerror="fb(this)">` : ''}
   <div class="ac"><a data-a="th">💬 ${p.replies}</a><a data-a="lk" class="${p.liked ? 'on' : ''}">${p.liked ? '♥' : '♡'} ${p.likes}</a><a data-a="bm" class="${p.bm ? 'on' : ''}">${p.bm ? '★' : '☆'}</a></div></div></div>`;
 }
 const composer = (ph, lb, mx) => `<div class="box"><textarea id="tx" maxlength="${mx}" placeholder="${ph}"></textarea><div id="pv"></div><div class="row"><button id="send">${lb}</button><button class="g" id="pic">📷 画像</button><span class="err" id="perr"></span></div></div>`;
@@ -287,12 +294,13 @@ function setBadge(n) {
 }
 function editProf(r) {
   editing = true; let ic = '';
-  $('#list').innerHTML = `<div class="box"><div class="row" style="align-items:center"><div id="ip">${av(r.id, r.icon, r.name, 'l')}</div><button class="g" id="ib">アイコン変更</button></div><div class="row"><input id="pn" maxlength="20" placeholder="表示名" value="${esc(r.name)}"></div><textarea id="pbio" maxlength="160" placeholder="自己紹介">${esc(r.bio)}</textarea><div class="row"><button id="ps">保存</button><button class="g" id="pc">キャンセル</button><span class="err" id="perr"></span></div></div>`;
+  $('#list').innerHTML = `<div class="box"><div class="row" style="align-items:center"><div id="ip">${av(r.id, r.icon, r.name, 'l')}</div><button class="g" id="ib">アイコン変更</button></div><div class="row"><input id="pn" maxlength="20" placeholder="表示名" value="${esc(r.name)}"></div><textarea id="pbio" maxlength="160" placeholder="自己紹介">${esc(r.bio)}</textarea><div class="row"><input id="pt" placeholder="ntfyの通知トピック名（空欄=通知なし）" autocapitalize="off" disabled></div><div class="row"><button id="ps">保存</button><button class="g" id="pc">キャンセル</button><span class="err" id="perr"></span></div></div>`;
   $('#ib').onclick = async () => { ic = await pick(200, true) || ic; if (ic) $('#ip').innerHTML = `<div class="av l" style="background-image:url(${ic})"></div>`; };
+  call('getTopic').then(t => { const el = $('#pt'); if (el) { el.value = t; el.disabled = false; } }).catch(() => {});
   $('#pc').onclick = () => show('prof', ME);
   $('#ps').onclick = async () => {
     $('#ps').disabled = true;
-    try { await call('setProfile', { name: $('#pn').value, bio: $('#pbio').value, icon: ic }); show('prof', ME); }
+    try { await call('setProfile', { name: $('#pn').value, bio: $('#pbio').value, icon: ic, topic: $('#pt').disabled ? undefined : $('#pt').value.trim() }); show('prof', ME); }
     catch (e) { $('#perr').textContent = e.message; $('#ps').disabled = false; }
   };
 }
@@ -304,9 +312,17 @@ function show(v, a) {
   if (v === 'home') m.innerHTML = composer('いまどうしてる？', '投稿', 500) + '<div id="list"><div class="box sub">読み込み中…</div></div>';
   else if (v === 'thread') m.innerHTML = back + '<div id="list"><div class="box sub">読み込み中…</div></div>' + composer('返信を投稿', '返信', 500);
   else if (v === 'chat') m.innerHTML = back + '<div id="msgs"></div>' + composer('メッセージ', '送信', 1000);
+  else if (v === 'memo') m.innerHTML = '<div class="box"><div class="row"><select id="nk"><option value="todo">✅ ToDo</option><option value="diary">📔 日記</option></select><label><input type="checkbox" id="ns"> 相手にも見せる</label></div><textarea id="ntx" maxlength="2000" placeholder="内容"></textarea><button id="na">追加</button></div><div id="list"></div>';
   else m.innerHTML = (v === 'prof' ? back : '') + '<div id="list"><div class="box sub">読み込み中…</div></div>';
   const b = $('#back'); if (b) b.onclick = () => show(v === 'chat' ? 'dm' : 'home');
   const s = $('#send'); if (s) s.onclick = send;
+  const na = $('#na');
+  if (na) na.onclick = async () => {
+    na.disabled = true;
+    try { await call('noteAdd', { kind: $('#nk').value, text: $('#ntx').value, shared: $('#ns').checked }); $('#ntx').value = ''; refresh(); }
+    catch (x) { alert(x.message); }
+    na.disabled = false;
+  };
   const pc = $('#pic');
   if (pc) pc.onclick = async () => { PIC = await pick(1200); $('#pv').innerHTML = PIC ? `<img class="pi" style="max-height:140px" src="${PIC}">` : ''; };
   if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
@@ -329,22 +345,21 @@ async function refresh() {
     if (view === 'home') $('#list').innerHTML = (await rcall('tl')).map(card).join('') || '<div class="box sub">まだ投稿がありません</div>';
     else if (view === 'bms') $('#list').innerHTML = (await rcall('bms')).map(card).join('') || '<div class="box sub">ブックマークはありません</div>';
     else if (view === 'thread') { const r = await rcall('thread', { pid: arg }); $('#list').innerHTML = card(r.post) + r.replies.map(card).join(''); }
+    else if (view === 'memo') {
+      const r = await rcall('notes');
+      const row = n => { const mine = n.uid === UID; return `<div class="box" data-note="${n.id}">${n.kind === 'todo' ? `<input type="checkbox" data-nd ${n.done ? 'checked' : ''}> ` : ''}<span class="sub">${n.kind === 'todo' ? '' : '📔 '}${mine ? '' : '@' + esc(pf(n.uid).handle) + ' '}${fmt(n.created)}${n.shared ? ' ・共有' : ''}</span>${mine ? ' <a data-nx class="sub">削除</a>' : ''}<div class="t ${n.done ? 'done' : ''}">${esc(n.text)}</div></div>`; };
+      const todo = r.filter(n => n.kind === 'todo').sort((a, b) => a.done - b.done);
+      $('#list').innerHTML = '<div class="box"><b>ToDo</b></div>' + todo.map(row).join('') + '<div class="box"><b>日記</b></div>' + r.filter(n => n.kind === 'diary').map(row).join('');
+    }
     else if (view === 'notif') {
       const r = await rcall('notifs');
       $('#list').innerHTML = r.map(n => `<div class="p nt" data-n="${n.type}" data-pid="${n.pid}" data-from="${esc(n.from)}" style="cursor:pointer${n.unread ? ';background:var(--card)' : ''}">${av(n.from, n.icon, n.name)}<div class="pb"><b>${esc(n.name)}</b> ${NT[n.type] || ''}<div class="sub">${esc(n.snippet)}</div><small class="sub">${fmt(n.created)}</small></div></div>`).join('') || '<div class="box sub">通知はありません</div>';
       setBadge(0);
     } else if (view === 'prof') {
       const r = await rcall('user', { id: arg });
-      const own = r.id === ME, s = STAT[r.id] || {};
-      const st = own
-        ? `<div class="row"><select id="sh">${optList(HL, HI, s.h || '')}</select><select id="sa">${optList(AL, AI, s.a || '')}</select></div>`
-        : `<div class="sub">体調：${HL[s.h || ''] || '未設定'} ／ 通話：${AL[s.a || ''] || '未設定'}</div>`;
-      $('#list').innerHTML = `<div class="box"><div style="display:flex;gap:14px;align-items:center">${av(r.id, r.icon, r.name, 'l')}<div><b style="font-size:18px">${esc(r.name)}</b><div class="sub">@${esc(r.id)}</div></div></div><div class="t">${esc(r.bio)}</div>${st}${own ? '<button class="g" id="ed">プロフィールを編集</button>' : ''}</div>` + r.posts.map(card).join('');
+      $('#list').innerHTML = `<div class="box"><div style="display:flex;gap:14px;align-items:center">${av(r.id, r.icon, r.name, 'l')}<div><b style="font-size:18px">${esc(r.name)}</b><div class="sub">@${esc(r.id)}</div></div></div><div class="t">${esc(r.bio)}</div>${r.id === ME ? `<div class="row"><select id="sh">${optList(HL, HI, (STAT[ME] || {}).h)}</select><select id="sa">${optList(AL, AI, (STAT[ME] || {}).a)}</select></div>` : `<div class="sub">${HL[(STAT[r.id] || {}).h || '']} ／ ${AL[(STAT[r.id] || {}).a || '']}</div>`}${r.id === ME ? '<button class="g" id="ed">プロフィールを編集</button>' : ''}</div>` + r.posts.map(card).join('');
       const e = $('#ed'); if (e) e.onclick = () => editProf(r);
-      if (own) {
-        const f = async () => { try { await call('setStatus', { h: $('#sh').value, a: $('#sa').value }); } catch (x) { alert(x.message); } };
-        $('#sh').onchange = f; $('#sa').onchange = f;
-      }
+      if (r.id === ME) $('#sh').onchange = $('#sa').onchange = () => call('setStatus', { h: $('#sh').value, a: $('#sa').value }).catch(x => alert(x.message));
     } else if (view === 'dm') $('#list').innerHTML = (await rcall('dmList')).map(u => `<div class="u" data-to="${esc(u.id)}"><span style="display:flex;gap:10px;align-items:center">${av(u.id, u.icon, u.name)}<b>${esc(u.name)}</b><span class="sub">@${esc(u.id)}</span></span><small class="sub">${u.last ? fmt(u.last) : ''}</small></div>`).join('') || '<div class="box sub">他のユーザーがいません</div>';
     else if (view === 'chat') {
       const el = $('#msgs'), bottom = el.scrollHeight - el.clientHeight - window.scrollY < 80 || !el.innerHTML;
@@ -358,6 +373,16 @@ async function refresh() {
   return ok;
 }
 $('#main').onclick = async e => {
+  const nb = e.target.closest('[data-note]');
+  if (nb) {
+    const id = nb.dataset.note;
+    try {
+      if (e.target.matches('[data-nd]')) await call('noteDone', { id, done: e.target.checked });
+      else if (e.target.matches('[data-nx]') && confirm('削除しますか？')) await call('noteDel', { id });
+      else return;
+    } catch (x) { alert(x.message); }
+    return refresh();
+  }
   const u = e.target.closest('.u'); if (u) return show('chat', u.dataset.to);
   const nt = e.target.closest('.nt'); if (nt) return nt.dataset.n === 'dm' ? show('chat', nt.dataset.from) : show('thread', nt.dataset.pid);
   const pu = e.target.closest('[data-u]'); if (pu) return show('prof', pu.dataset.u);
@@ -365,6 +390,7 @@ $('#main').onclick = async e => {
   const pid = c.dataset.id;
   try {
     if (a.dataset.a === 'th') return show('thread', pid);
+    if (a.dataset.a === 'up') return show('thread', a.dataset.up);
     if (a.dataset.a === 'lk') {
       const on = !a.classList.contains('on'), n = parseInt(a.textContent.replace(/\D/g, '') || '0') + (on ? 1 : -1);
       a.classList.toggle('on', on); a.textContent = (on ? '♥ ' : '♡ ') + Math.max(0, n);
