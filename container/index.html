@@ -7,57 +7,66 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <base target="_top">
 <style>
-:root{--bg:#fff;--fg:#0f1419;--sub:#657786;--line:#e1e8ed;--ac:#1d9bf0;--card:#f7f9fa}
-@media(prefers-color-scheme:dark){:root{--bg:#15202b;--fg:#e7e9ea;--sub:#8b98a5;--line:#38444d;--card:#1e2732}}
+:root{--bg:#fff;--fg:#1c1e21;--sub:#6b7079;--line:#e8e9eb;--ac:#2f4b7c;--on:#fff;--card:#f5f6f7;--like:#b83b5e}
+@media(prefers-color-scheme:dark){:root{--bg:#17191c;--fg:#e6e7e9;--sub:#949aa3;--line:#2b2f34;--ac:#93b0de;--on:#14171c;--card:#212429;--like:#e58aa2}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Hiragino Sans",sans-serif}
-#wrap{max-width:600px;margin:0 auto;min-height:100vh;border-inline:1px solid var(--line)}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
-nav{display:flex;border-bottom:1px solid var(--line)}
-nav a{flex:1;text-align:center;padding:10px;cursor:pointer;color:var(--sub)}
-nav a.on{color:var(--ac);border-bottom:2px solid var(--ac);font-weight:700}
-input,textarea,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-textarea{width:100%;resize:vertical;min-height:70px}
-button{background:var(--ac);color:#fff;border:0;cursor:pointer;font-weight:700}
-button.g{background:none;color:var(--sub);border:1px solid var(--line)}
-.box{padding:12px 14px;border-bottom:1px solid var(--line)}
-.p{padding:12px 14px;border-bottom:1px solid var(--line)}
-.p small,.sub{color:var(--sub)}
-.t{white-space:pre-wrap;word-break:break-word;margin:4px 0}
-.ac{display:flex;gap:22px;color:var(--sub)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 -apple-system,"Hiragino Sans",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"palt"}
+#wrap{max-width:600px;margin:0 auto;min-height:100vh;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header b{font-size:16px;letter-spacing:.04em}header a{font-size:13px;margin-right:6px}
+nav{position:fixed;left:0;right:0;bottom:0;max-width:600px;margin:auto;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 6px;font-size:10px;line-height:1.3;color:var(--sub);cursor:pointer;position:relative}
+nav a.on{color:var(--ac);font-weight:600}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+input,textarea,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid transparent;border-radius:6px;padding:8px 12px}
+input,textarea,select{font-size:16px}
+input[type=checkbox]{accent-color:var(--ac);width:17px;height:17px;vertical-align:-3px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+textarea{width:100%;resize:vertical;min-height:64px}
+button{display:inline-flex;align-items:center;gap:6px;background:var(--ac);color:var(--on);cursor:pointer;font-size:13px;font-weight:600;padding:7px 16px}
+button.g{background:none;color:var(--sub);border-color:var(--line);font-weight:400}
+#send{margin-left:auto;order:3}
+.box{padding:14px 18px;border-bottom:1px solid var(--line)}
+.p{display:flex;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}.pb{flex:1;min-width:0}
+.p b{font-size:14px}.p small,.sub{color:var(--sub);font-size:12px}
+.t{white-space:pre-wrap;word-break:break-word;margin:2px 0}
+.ac{display:flex;gap:36px;color:var(--sub);font-size:12px;margin-top:8px}
+.ac a{display:flex;align-items:center;gap:6px}.ac svg{width:17px;height:17px}
 .ac a,.p a{cursor:pointer}
-.ac a.on{color:var(--ac)}
-.row{display:flex;gap:8px;margin:6px 0}
-.row input{flex:1}
-.u{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between}
-#msgs{padding:10px 14px;min-height:50vh}
-.m{max-width:78%;margin:6px 0;padding:8px 12px;border-radius:14px;background:var(--card);white-space:pre-wrap;word-break:break-word}
-.m.me{background:var(--ac);color:#fff;margin-left:auto}
-.err{color:#e0245e;padding:4px 0}
-.p{display:flex;gap:10px}.pb{flex:1;min-width:0}
-.av{width:40px;height:40px;border-radius:50%;background:var(--ac) center/cover;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex:none;cursor:pointer}
-.av img{width:100%;height:100%;object-fit:cover}
-.av.l{width:80px;height:80px;font-size:30px}
-.pi{max-width:100%;max-height:420px;border-radius:12px;margin:6px 0;border:1px solid var(--line)}
-.bd{background:#f4212e;color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:4px}
-nav a{white-space:nowrap;padding:10px 2px;font-size:14px}
-select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+.ac a.on{color:var(--ac)}.ac a.on svg{fill:currentColor}.ac a[data-a=lk].on{color:var(--like)}
+.row{display:flex;gap:10px;margin:8px 0;align-items:center;flex-wrap:wrap}.row>input{flex:1;min-width:0}
+.u{padding:14px 18px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+#msgs{padding:10px 18px;min-height:45vh}
+.m{width:fit-content;max-width:78%;margin:8px 0;padding:8px 13px;border-radius:14px 14px 14px 3px;background:var(--card);white-space:pre-wrap;word-break:break-word}
+.m.me{background:var(--ac);color:var(--on);margin-left:auto;border-radius:14px 14px 3px 14px}
+.err{color:var(--like);font-size:13px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--card);color:var(--sub);display:flex;align-items:center;justify-content:center;font-weight:600;overflow:hidden;cursor:pointer}
+.av img{width:100%;height:100%;object-fit:cover}.av.l{width:72px;height:72px;font-size:26px}
 .avw{position:relative;flex:none;display:inline-block;align-self:flex-start}
-.st{position:absolute;font-size:12px;line-height:1;background:var(--bg);border-radius:50%;padding:1px;font-style:normal;right:-6px}
-.st.h{top:-4px}.st.a{bottom:-4px}
-.done{text-decoration:line-through;opacity:.5}
-.tabs{display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap;align-items:center}
-button.off{background:none;color:var(--sub);border:1px solid var(--line)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.cal>div{min-height:66px;border:1px solid var(--line);border-width:0 1px 1px 0;font-size:11px;padding:2px;overflow:hidden;cursor:pointer}
-.cal .hd{min-height:0;text-align:center}
-.cal .now{background:var(--card)}
-.bar{color:#fff;border-radius:3px;padding:0 2px;margin-top:2px;white-space:nowrap;overflow:hidden;font-size:10px;line-height:14px;min-height:14px}
-.lk{background:repeating-linear-gradient(45deg,#657786,#657786 4px,#8b98a5 4px,#8b98a5 8px)!important}
-.tl{position:relative;height:960px;margin:8px 8px 8px 40px}
+.st{position:absolute;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.st.h{top:-2px}.st.h::after{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.st.a{bottom:-2px}.st.a svg{width:11px;height:11px;stroke-width:2.4}
+.pi{display:block;max-width:100%;max-height:420px;border-radius:8px;margin:8px 0}
+.bd{position:absolute;top:4px;left:54%;background:var(--like);color:var(--bg);border-radius:9px;font-size:10px;padding:0 5px}
+.done{text-decoration:line-through;color:var(--sub)}
+.tabs{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap;align-items:center}
+.tabs button{padding:5px 12px}
+button.off{background:none;color:var(--sub);font-weight:400}
+.tabs select{font-size:13px;padding:4px 8px;margin-left:auto}
+#sub>.tabs{gap:0;padding:0;border-bottom:1px solid var(--line)}
+#sub>.tabs button{flex:1;justify-content:center;background:none;color:var(--sub);border-radius:0;border-width:0 0 2px;padding:10px}
+#sub>.tabs button:not(.off){color:var(--fg);border-bottom-color:var(--ac)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line)}
+.cal>div{min-height:68px;border-bottom:1px solid var(--line);font-size:11px;padding:3px 1px;overflow:hidden;cursor:pointer;text-align:center}
+.cal .hd{min-height:0;color:var(--sub)}
+.cal .now{background:var(--card);font-weight:700}
+.dn{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--ac);margin-left:3px;vertical-align:middle}
+.bar{color:#fff;border-radius:3px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;font-size:10px;font-weight:400;line-height:15px;min-height:15px;text-align:left}
+.lk{background:repeating-linear-gradient(135deg,#8a8f98,#8a8f98 3px,#a3a8b0 3px,#a3a8b0 6px)!important}
+.tl{position:relative;height:960px;margin:10px 14px 10px 48px}
 .hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
-.hr span{position:absolute;left:-38px;top:-9px;font-size:11px;color:var(--sub)}
-.tl .bar{position:absolute;margin:0;font-size:12px;white-space:normal;padding:2px 4px;border:1px solid var(--bg)}
+.hr span{position:absolute;left:-40px;top:-9px;font-size:10px;color:var(--sub)}
+.tl .bar{position:absolute;margin:0;font-size:12px;white-space:normal;padding:2px 5px;border:1px solid var(--bg)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -73,12 +82,24 @@ button.off{background:none;color:var(--sub);border:1px solid var(--line)}
   </div>
   <div id="app" hidden>
     <header><b>MiniSNS</b><span><a class="sub" id="me" style="cursor:pointer"></a> <button class="g" id="lo">ログアウト</button></span></header>
-    <nav><a data-v="home">ホーム</a><a data-v="notif">通知<span class="bd" id="bd" hidden></span></a><a data-v="bms">★栞</a><a data-v="memo">日記/ToDo</a><a data-v="dm">DM</a></nav>
+    <nav><a data-v="home">ホーム</a><a data-v="notif">通知<span class="bd" id="bd" hidden></span></a><a data-v="bms">保存</a><a data-v="memo">手帳</a><a data-v="dm">DM</a></nav>
     <div id="main"></div>
   </div>
 </div>
 <script>
 const $ = s => document.querySelector(s);
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I = {
+  home: svg('M4 11l8-7 8 7v9h-5v-6H9v6H4z'),
+  notif: svg('M6 17v-6a6 6 0 0112 0v6l2 1H4zM10 21h4'),
+  bms: svg('M7 4h10v16l-5-4-5 4z'),
+  memo: svg('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'),
+  dm: svg('M4 6h16v12H4zM4 7l8 6 8-6'),
+  reply: svg('M5 5h14v11H10l-5 4z'),
+  like: svg('M12 20S4 15 4 9.5C4 5 10 4 12 8c2-4 8-3 8 1.5C20 15 12 20 12 20z'),
+  pic: svg('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4'),
+  call: svg('M5 4h4l2 5-3 2a12 12 0 005 5l2-3 5 2v4C10 21 3 11 5 4z')
+};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 let T = null, ME = null, view = 'home', arg = null, busy = false, editing = false, PIC = '', lastN = 0, epoch = 0, again = false;
@@ -256,24 +277,25 @@ async function doAuth(a) {
 }
 $('#bl').onclick = () => doAuth('login');
 $('#bs').onclick = () => doAuth('signup');
-$('#lo').onclick = logout;
+$('#lo').onclick = () => confirm('ログアウトしますか？') && logout();
+document.querySelectorAll('nav a').forEach(a => a.insertAdjacentHTML('afterbegin', I[a.dataset.v]));
 $('#me').onclick = () => show('prof', ME);
 document.querySelectorAll('nav a').forEach(a => a.onclick = () => show(a.dataset.v));
 
 const HL = { '': '体調：未設定', good: '元気', ok: 'まあまあ', bad: '不調', rest: '休養中' };
-const HI = { good: '😊', ok: '🙂', bad: '😷', rest: '🤒' };
+const HI = { good: '#3f9b6e', ok: '#c9a227', bad: '#d9772f', rest: '#b83b5e' };
 const AL = { '': '通話：未設定', call: '電話OK', text: 'チャットのみ', busy: '話せない' };
-const AI = { call: '🟢', text: '🟡', busy: '🔴' };
+const AI = { call: '#3f9b6e', text: '#c9a227', busy: '#b83b5e' };
 const STAT = {};
-const optList = (m, ic, cur) => Object.entries(m).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${ic[k] ? ic[k] + ' ' : ''}${v}</option>`).join('');
-const badge = u => { const x = STAT[u] || {}; return (HI[x.h] ? `<i class="st h">${HI[x.h]}</i>` : '') + (AI[x.a] ? `<i class="st a">${AI[x.a]}</i>` : ''); };
+const optList = (m, ic, cur) => Object.entries(m).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v}</option>`).join('');
+const badge = u => { const x = STAT[u] || {}; return (HI[x.h] ? `<i class="st h" style="color:${HI[x.h]}" title="${HL[x.h]}"></i>` : '') + (AI[x.a] ? `<i class="st a" style="color:${AI[x.a]}" title="${AL[x.a]}">${I.call}</i>` : ''); };
 const av = (u, i, n, c = '') => `<span class="avw"><div class="av ${c}" data-u="${esc(u)}">${i ? `<img src="${isrc(i, 200)}">` : esc((n || u)[0].toUpperCase())}</div>${badge(u)}</span>`;
 function card(p) {
   return `<div class="p" data-id="${p.id}">${av(p.uid, p.icon, p.name)}<div class="pb"><b data-u="${esc(p.uid)}" style="cursor:pointer">${esc(p.name)}</b> <small>@${esc(p.uid)} · ${fmt(p.created)}</small>${p.uid === ME ? ' <a data-a="del" class="sub">削除</a>' : ''}
   ${p.parent ? `<div><a class="sub" data-a="up" data-up="${p.parent}">↩ ${p.to ? '@' + esc(p.to) + ' への' : ''}返信</a></div>` : ''}<div class="t">${esc(p.text)}</div>${p.img ? `<img class="pi" loading="lazy" data-fid="${esc(p.img)}" src="${isrc(p.img, 1000)}" onerror="fb(this)">` : ''}
-  <div class="ac"><a data-a="th">💬 ${p.replies}</a><a data-a="lk" class="${p.liked ? 'on' : ''}">${p.liked ? '♥' : '♡'} ${p.likes}</a><a data-a="bm" class="${p.bm ? 'on' : ''}">${p.bm ? '★' : '☆'}</a></div></div></div>`;
+  <div class="ac"><a data-a="th">${I.reply}${p.replies}</a><a data-a="lk" class="${p.liked ? 'on' : ''}">${I.like}${p.likes}</a><a data-a="bm" class="${p.bm ? 'on' : ''}">${I.bms}</a></div></div></div>`;
 }
-const composer = (ph, lb, mx) => `<div class="box"><textarea id="tx" maxlength="${mx}" placeholder="${ph}"></textarea><div id="pv"></div><div class="row"><button id="send">${lb}</button><button class="g" id="pic">📷 画像</button><span class="err" id="perr"></span></div></div>`;
+const composer = (ph, lb, mx) => `<div class="box"><textarea id="tx" maxlength="${mx}" placeholder="${ph}"></textarea><div id="pv"></div><div class="row"><button id="send">${lb}</button><button class="g" id="pic">${I.pic}写真</button><span class="err" id="perr"></span></div></div>`;
 // 画像を選んで縮小（sq=trueなら正方形に切り抜き）してJPEGのdataURLを返す
 function pick(max, sq) {
   return new Promise(res => {
@@ -387,11 +409,11 @@ $('#main').onclick = async e => {
     if (a.dataset.a === 'up') return show('thread', a.dataset.up);
     if (a.dataset.a === 'lk') {
       const on = !a.classList.contains('on'), n = parseInt(a.textContent.replace(/\D/g, '') || '0') + (on ? 1 : -1);
-      a.classList.toggle('on', on); a.textContent = (on ? '♥ ' : '♡ ') + Math.max(0, n);
+      a.classList.toggle('on', on); a.innerHTML = I.like + Math.max(0, n);
       await call('like', { pid });
     }
     if (a.dataset.a === 'bm') {
-      const on = !a.classList.contains('on'); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆';
+      const on = !a.classList.contains('on'); a.classList.toggle('on', on);
       await call('bm', { pid });
     }
     if (a.dataset.a === 'del') { if (!confirm('削除しますか？')) return; await call('del', { pid }); if (view === 'thread' && pid === arg) return show('home'); }
@@ -412,7 +434,7 @@ const share = '<label><input type="checkbox" id="ns"> 相手にも見せる</lab
 function shell() { // サブタブと入力欄（再読み込みで消えない部分）
   let h = '<div class="tabs">' + [['cal', 'カレンダー'], ['todo', 'ToDo'], ['diary', '日記']].map(([v, l]) => btn(l, 'sub', v, SUB === v)).join('') + '</div>';
   if (SUB === 'todo') h += `<div class="box"><div class="row"><input id="ntx" maxlength="200" placeholder="やること"></div><div class="row"><select id="nr"><option value="">突発</option><option value="daily">毎日</option><option value="weekly">毎週</option><option value="monthly">毎月</option></select>${share}<button data-c="add">追加</button></div></div>`;
-  if (SUB === 'diary') h += `<div class="box">${DRAFT.event_id ? `<div class="sub">📎 ${esc(DRAFT.title)} の日記 <a data-c="unlink">解除</a></div>` : ''}<div class="row"><input type="date" id="nd" value="${DRAFT.day || ymd(new Date())}">${share}</div><textarea id="ntx" maxlength="2000" placeholder="今日のできごと"></textarea><button data-c="add">追加</button></div>`;
+  if (SUB === 'diary') h += `<div class="box">${DRAFT.event_id ? `<div class="sub">${esc(DRAFT.title)} の日記 <a data-c="unlink">解除</a></div>` : ''}<div class="row"><input type="date" id="nd" value="${DRAFT.day || ymd(new Date())}">${share}</div><textarea id="ntx" maxlength="2000" placeholder="今日のできごと"></textarea><button data-c="add">追加</button></div>`;
   $('#sub').innerHTML = h;
 }
 async function memo() {
@@ -451,7 +473,7 @@ function draw() {
     L.innerHTML = '<div class="box"><b>定期ToDo</b></div>' + list.filter(n => n.repeat).map(row).join('') + '<div class="box"><b>突発ToDo</b></div>' + list.filter(n => !n.repeat).map(row).join('');
     return;
   }
-  const diary = n => { const e = EV.find(x => x.id === n.event_id); return `<div class="box"><small class="sub">📔 ${dayOf(n)}${n.uid === UID ? '' : ' @' + esc(pf(n.uid).handle)}${n.shared ? ' 共有' : ''}${e ? ' ・📎 ' + (hidden(e) ? '🔒の予定' : esc(e.title)) : ''}</small>${n.uid === UID ? ` <a class="sub" data-c="ndel" data-v="${n.id}">削除</a>` : ''}<div class="t">${esc(n.text)}</div></div>`; };
+  const diary = n => { const e = EV.find(x => x.id === n.event_id); return `<div class="box"><small class="sub">${dayOf(n)}${n.uid === UID ? '' : ' @' + esc(pf(n.uid).handle)}${n.shared ? ' 共有' : ''}${e ? '　予定：' + (hidden(e) ? '非公開' : esc(e.title)) : ''}</small>${n.uid === UID ? ` <a class="sub" data-c="ndel" data-v="${n.id}">削除</a>` : ''}<div class="t">${esc(n.text)}</div></div>`; };
   const diaries = NOTES.filter(n => n.kind === 'diary').sort((a, b) => dayOf(b).localeCompare(dayOf(a)));
   if (SUB === 'diary') { L.innerHTML = diaries.map(diary).join('') || '<div class="box sub">まだ日記がありません</div>'; return; }
   const cats = [...new Set(EV.map(e => e.cat).filter(Boolean))];
@@ -465,14 +487,14 @@ function draw() {
     h += '<div class="cal">' + [...'日月火水木金土'].map(w => `<div class="hd">${w}</div>`).join('');
     for (let i = 0; i < 42; i++) {
       const c = new Date(start); c.setDate(c.getDate() + i); const k = ymd(c), o = occ(k);
-      h += `<div data-c="day" data-v="${k}" class="${k === now ? 'now' : ''}" style="opacity:${c.getMonth() === d.getMonth() ? 1 : .4}">${c.getDate()}${diaries.some(n => dayOf(n) === k) ? ' 📔' : ''}${o.slice(0, 3).map(x => `<div ${style(x)}">${title(x)}</div>`).join('')}${o.length > 3 ? '+' + (o.length - 3) : ''}</div>`;
+      h += `<div data-c="day" data-v="${k}" class="${k === now ? 'now' : ''}" style="opacity:${c.getMonth() === d.getMonth() ? 1 : .4}">${c.getDate()}${diaries.some(n => dayOf(n) === k) ? '<i class="dn"></i>' : ''}${o.slice(0, 3).map(x => `<div ${style(x)}">${title(x)}</div>`).join('')}${o.length > 3 ? '+' + (o.length - 3) : ''}</div>`;
     }
     h += '</div>';
   } else {
     const o = occ(CD), users = [...new Set([UID, ...o.map(x => x.e.uid)])], w = 100 / users.length;
     h += `<div class="tabs sub">${users.map(u => `<span style="flex:1">@${esc(pf(u).handle)}</span>`).join('')}</div><div class="tl">`;
     for (let i = 0; i <= 24; i++) h += `<div class="hr" style="top:${i * 40}px"><span>${i}:00</span></div>`;
-    h += o.map(x => `<div ${style(x)}top:${x.from * 2 / 3}px;height:${Math.max(18, (x.to - x.from) * 2 / 3)}px;left:${users.indexOf(x.e.uid) * w}%;width:${w}%" ${x.e.uid === UID ? `data-c="edit" data-v="${x.e.id}"` : ''}>${hidden(x.e) ? '' : `${hm(x.s)}–${hm(x.t)} ${title(x)}${x.e.locked ? ' 🔒' : ''}`}</div>`).join('');
+    h += o.map(x => `<div ${style(x)}top:${x.from * 2 / 3}px;height:${Math.max(18, (x.to - x.from) * 2 / 3)}px;left:${users.indexOf(x.e.uid) * w}%;width:${w}%" ${x.e.uid === UID ? `data-c="edit" data-v="${x.e.id}"` : ''}>${hidden(x.e) ? '' : `${hm(x.s)}–${hm(x.t)} ${title(x)}${x.e.locked ? '（鍵）' : ''}`}</div>`).join('');
     h += '</div>' + diaries.filter(n => dayOf(n) === CD).map(diary).join('');
   }
   L.innerHTML = h;
@@ -487,10 +509,10 @@ function evForm(e) { // 予定の追加・編集
   $('#list').innerHTML = `<div class="box"><div class="row"><input id="et" maxlength="100" placeholder="予定の名前" value="${esc(e ? e.title : '')}"></div>
   <div class="row"><input id="ec" list="cl" maxlength="20" placeholder="カテゴリ" value="${esc(e ? e.cat : '')}"><datalist id="cl">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
   <div>開始 <input type="datetime-local" id="es" value="${local(s)}"></div><div>終了 <input type="datetime-local" id="ee" value="${local(t)}"></div>
-  <div class="row"><select id="er">${[['none', '単発'], ['daily', '定期：毎日'], ['weekly', '定期：毎週'], ['monthly', '定期：毎月'], ['dates', '不定期（日付を選ぶ）']].map(([v, l]) => `<option value="${v}"${e && e.repeat === v ? ' selected' : ''}>${l}</option>`).join('')}</select><label><input type="checkbox" id="el" ${e && e.locked ? 'checked' : ''}> 🔒鍵</label></div>
+  <div class="row"><select id="er">${[['none', '単発'], ['daily', '定期：毎日'], ['weekly', '定期：毎週'], ['monthly', '定期：毎月'], ['dates', '不定期（日付を選ぶ）']].map(([v, l]) => `<option value="${v}"${e && e.repeat === v ? ' selected' : ''}>${l}</option>`).join('')}</select><label><input type="checkbox" id="el" ${e && e.locked ? 'checked' : ''}> 鍵（相手には時間だけ）</label></div>
   <div id="eu">繰り返し終了日（任意） <input type="date" id="ev" value="${(e && e.until) || ''}"></div>
   <div id="ed2"><div class="row"><input type="date" id="ad"><button class="g" id="ab">日付を追加</button></div><div id="al" class="tabs"></div></div>
-  <div class="row"><button id="ok">保存</button><button class="g" id="no">キャンセル</button></div>${e ? '<div class="row"><button class="g" id="di">📔 日記を書く</button><button class="g" id="rm">削除</button></div>' : ''}</div>`;
+  <div class="row"><button id="ok">保存</button><button class="g" id="no">キャンセル</button></div>${e ? '<div class="row"><button class="g" id="di">日記を書く</button><button class="g" id="rm">削除</button></div>' : ''}</div>`;
   const chips = () => { $('#al').innerHTML = dates.map(k => `<button class="off" data-k="${k}">${k} ×</button>`).join(''); document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { dates = dates.filter(k => k !== b.dataset.k); chips(); }); };
   const vis = () => { const r = $('#er').value; $('#eu').hidden = r === 'none' || r === 'dates'; $('#ed2').hidden = r !== 'dates'; };
   const close = () => { editing = false; refresh(); };
