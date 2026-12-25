@@ -1,4 +1,4 @@
-<!DOCTYPE  html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -46,6 +46,18 @@ select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 .st{position:absolute;font-size:12px;line-height:1;background:var(--bg);border-radius:50%;padding:1px;font-style:normal;right:-6px}
 .st.h{top:-4px}.st.a{bottom:-4px}
 .done{text-decoration:line-through;opacity:.5}
+.tabs{display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap;align-items:center}
+button.off{background:none;color:var(--sub);border:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal>div{min-height:66px;border:1px solid var(--line);border-width:0 1px 1px 0;font-size:11px;padding:2px;overflow:hidden;cursor:pointer}
+.cal .hd{min-height:0;text-align:center}
+.cal .now{background:var(--card)}
+.bar{color:#fff;border-radius:3px;padding:0 2px;margin-top:2px;white-space:nowrap;overflow:hidden;font-size:10px;line-height:14px;min-height:14px}
+.lk{background:repeating-linear-gradient(45deg,#657786,#657786 4px,#8b98a5 4px,#8b98a5 8px)!important}
+.tl{position:relative;height:960px;margin:8px 8px 8px 40px}
+.hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.hr span{position:absolute;left:-38px;top:-9px;font-size:11px;color:var(--sub)}
+.tl .bar{position:absolute;margin:0;font-size:12px;white-space:normal;padding:2px 4px;border:1px solid var(--bg)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -200,9 +212,12 @@ const API = {
   },
   async setStatus(p) { chk((await sb.from('profiles').update({ health: p.h, avail: p.a }).eq('id', UID)).error); await profiles(); return true; },
   async notes() { const q = await sb.from('notes').select('*').order('created', { ascending: false }).limit(300); chk(q.error); return q.data; },
-  async noteAdd(p) { chk((await sb.from('notes').insert({ uid: UID, kind: p.kind, text: txt(p.text, 2000), shared: p.shared })).error); return true; },
-  async noteDone(p) { chk((await sb.from('notes').update({ done: p.done }).eq('id', p.id)).error); return true; },
+  async noteAdd(p) { chk((await sb.from('notes').insert({ uid: UID, kind: p.kind, text: txt(p.text, 2000), shared: p.shared, repeat: p.repeat || '', day: p.day || null, event_id: p.event_id || null })).error); return true; },
+  async noteDone(p) { chk((await sb.from('notes').update({ done: p.done, done_on: p.done ? ymd(new Date()) : null }).eq('id', p.id)).error); return true; },
   async noteDel(p) { chk((await sb.from('notes').delete().eq('id', p.id)).error); return true; },
+  async events() { const q = await sb.rpc('cal_events'); chk(q.error); return q.data; },
+  async evSave(p) { chk((await (p.id ? sb.from('events').update(p.row).eq('id', p.id) : sb.from('events').insert({ ...p.row, uid: UID }))).error); return true; },
+  async evDel(p) { chk((await sb.from('events').delete().eq('id', p.id)).error); return true; },
   async getTopic() { const q = await sb.from('push').select('topic').eq('uid', UID).maybeSingle(); chk(q.error); return q.data ? q.data.topic : ''; },
   async notifs() {
     const q = await sb.from('notifs').select('*').order('created', { ascending: false }).limit(50); chk(q.error);
@@ -312,17 +327,10 @@ function show(v, a) {
   if (v === 'home') m.innerHTML = composer('いまどうしてる？', '投稿', 500) + '<div id="list"><div class="box sub">読み込み中…</div></div>';
   else if (v === 'thread') m.innerHTML = back + '<div id="list"><div class="box sub">読み込み中…</div></div>' + composer('返信を投稿', '返信', 500);
   else if (v === 'chat') m.innerHTML = back + '<div id="msgs"></div>' + composer('メッセージ', '送信', 1000);
-  else if (v === 'memo') m.innerHTML = '<div class="box"><div class="row"><select id="nk"><option value="todo">✅ ToDo</option><option value="diary">📔 日記</option></select><label><input type="checkbox" id="ns"> 相手にも見せる</label></div><textarea id="ntx" maxlength="2000" placeholder="内容"></textarea><button id="na">追加</button></div><div id="list"></div>';
+  else if (v === 'memo') { m.innerHTML = '<div id="sub"></div><div id="list"></div>'; shell(); }
   else m.innerHTML = (v === 'prof' ? back : '') + '<div id="list"><div class="box sub">読み込み中…</div></div>';
   const b = $('#back'); if (b) b.onclick = () => show(v === 'chat' ? 'dm' : 'home');
   const s = $('#send'); if (s) s.onclick = send;
-  const na = $('#na');
-  if (na) na.onclick = async () => {
-    na.disabled = true;
-    try { await call('noteAdd', { kind: $('#nk').value, text: $('#ntx').value, shared: $('#ns').checked }); $('#ntx').value = ''; refresh(); }
-    catch (x) { alert(x.message); }
-    na.disabled = false;
-  };
   const pc = $('#pic');
   if (pc) pc.onclick = async () => { PIC = await pick(1200); $('#pv').innerHTML = PIC ? `<img class="pi" style="max-height:140px" src="${PIC}">` : ''; };
   if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
@@ -345,12 +353,7 @@ async function refresh() {
     if (view === 'home') $('#list').innerHTML = (await rcall('tl')).map(card).join('') || '<div class="box sub">まだ投稿がありません</div>';
     else if (view === 'bms') $('#list').innerHTML = (await rcall('bms')).map(card).join('') || '<div class="box sub">ブックマークはありません</div>';
     else if (view === 'thread') { const r = await rcall('thread', { pid: arg }); $('#list').innerHTML = card(r.post) + r.replies.map(card).join(''); }
-    else if (view === 'memo') {
-      const r = await rcall('notes');
-      const row = n => { const mine = n.uid === UID; return `<div class="box" data-note="${n.id}">${n.kind === 'todo' ? `<input type="checkbox" data-nd ${n.done ? 'checked' : ''}> ` : ''}<span class="sub">${n.kind === 'todo' ? '' : '📔 '}${mine ? '' : '@' + esc(pf(n.uid).handle) + ' '}${fmt(n.created)}${n.shared ? ' ・共有' : ''}</span>${mine ? ' <a data-nx class="sub">削除</a>' : ''}<div class="t ${n.done ? 'done' : ''}">${esc(n.text)}</div></div>`; };
-      const todo = r.filter(n => n.kind === 'todo').sort((a, b) => a.done - b.done);
-      $('#list').innerHTML = '<div class="box"><b>ToDo</b></div>' + todo.map(row).join('') + '<div class="box"><b>日記</b></div>' + r.filter(n => n.kind === 'diary').map(row).join('');
-    }
+    else if (view === 'memo') await memo();
     else if (view === 'notif') {
       const r = await rcall('notifs');
       $('#list').innerHTML = r.map(n => `<div class="p nt" data-n="${n.type}" data-pid="${n.pid}" data-from="${esc(n.from)}" style="cursor:pointer${n.unread ? ';background:var(--card)' : ''}">${av(n.from, n.icon, n.name)}<div class="pb"><b>${esc(n.name)}</b> ${NT[n.type] || ''}<div class="sub">${esc(n.snippet)}</div><small class="sub">${fmt(n.created)}</small></div></div>`).join('') || '<div class="box sub">通知はありません</div>';
@@ -373,16 +376,7 @@ async function refresh() {
   return ok;
 }
 $('#main').onclick = async e => {
-  const nb = e.target.closest('[data-note]');
-  if (nb) {
-    const id = nb.dataset.note;
-    try {
-      if (e.target.matches('[data-nd]')) await call('noteDone', { id, done: e.target.checked });
-      else if (e.target.matches('[data-nx]') && confirm('削除しますか？')) await call('noteDel', { id });
-      else return;
-    } catch (x) { alert(x.message); }
-    return refresh();
-  }
+  if (view === 'memo') return memoClick(e);
   const u = e.target.closest('.u'); if (u) return show('chat', u.dataset.to);
   const nt = e.target.closest('.nt'); if (nt) return nt.dataset.n === 'dm' ? show('chat', nt.dataset.from) : show('thread', nt.dataset.pid);
   const pu = e.target.closest('[data-u]'); if (pu) return show('prof', pu.dataset.u);
@@ -404,6 +398,141 @@ $('#main').onclick = async e => {
     refresh();
   } catch (er) { alert(er.message); refresh(); }
 };
+// ===== カレンダー / ToDo / 日記 =====
+const p2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const pd = x => new Date(x + 'T00:00');
+const hm = d => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const local = d => `${ymd(d)}T${hm(d)}`;
+const color = c => c ? `hsl(${[...c].reduce((a, x) => a + x.charCodeAt(0) * 37, 0) % 360} 55% 42%)` : '#1d9bf0';
+let SUB = 'cal', CM = 'month', CD = ymd(new Date()), WHO = 'all', CAT = '', EV = [], NOTES = [], DRAFT = {};
+const btn = (label, c, v, on = true) => `<button class="${on ? '' : 'off'}" data-c="${c}" data-v="${v}">${label}</button>`;
+const share = '<label><input type="checkbox" id="ns"> 相手にも見せる</label>';
+
+function shell() { // サブタブと入力欄（再読み込みで消えない部分）
+  let h = '<div class="tabs">' + [['cal', 'カレンダー'], ['todo', 'ToDo'], ['diary', '日記']].map(([v, l]) => btn(l, 'sub', v, SUB === v)).join('') + '</div>';
+  if (SUB === 'todo') h += `<div class="box"><div class="row"><input id="ntx" maxlength="200" placeholder="やること"></div><div class="row"><select id="nr"><option value="">突発</option><option value="daily">毎日</option><option value="weekly">毎週</option><option value="monthly">毎月</option></select>${share}<button data-c="add">追加</button></div></div>`;
+  if (SUB === 'diary') h += `<div class="box">${DRAFT.event_id ? `<div class="sub">📎 ${esc(DRAFT.title)} の日記 <a data-c="unlink">解除</a></div>` : ''}<div class="row"><input type="date" id="nd" value="${DRAFT.day || ymd(new Date())}">${share}</div><textarea id="ntx" maxlength="2000" placeholder="今日のできごと"></textarea><button data-c="add">追加</button></div>`;
+  $('#sub').innerHTML = h;
+}
+async function memo() {
+  const [ev, nt] = await Promise.all([rcall('events'), rcall('notes')]);
+  EV = ev; NOTES = nt; draw();
+}
+const dayOf = n => n.day || ymd(new Date(n.created));
+function occ(day) { // その日にかかる予定（繰り返しを展開）
+  const d0 = pd(day), d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+  const out = [];
+  EV.forEach(e => {
+    if ((WHO === 'me' && e.uid !== UID) || (CAT && e.cat !== CAT)) return;
+    const s = new Date(e.starts), len = new Date(e.ends) - s, first = ymd(s);
+    for (let i = 0; i <= Math.min(62, Math.ceil(len / 864e5)); i++) {
+      const c = new Date(d0); c.setDate(c.getDate() - i); const k = ymd(c);
+      const hit = e.repeat === 'dates' ? k === first || e.dates.includes(k)
+        : k === first || (k > first && (!e.until || k <= e.until) && (e.repeat === 'daily' || (e.repeat === 'weekly' && c.getDay() === s.getDay()) || (e.repeat === 'monthly' && c.getDate() === s.getDate())));
+      if (!hit) continue;
+      c.setHours(s.getHours(), s.getMinutes());
+      const end = new Date(+c + len);
+      if (c < d1 && end > d0) out.push({ e, s: c, t: end, from: Math.max(0, (c - d0) / 6e4), to: Math.min(1440, (end - d0) / 6e4) });
+    }
+  });
+  return out.sort((a, b) => a.s - b.s);
+}
+const hidden = e => e.locked && e.uid !== UID;
+function draw() {
+  if (editing || view !== 'memo') return;
+  const L = $('#list'), now = ymd(new Date());
+  if (SUB === 'todo') {
+    const period = (r, k) => { const d = pd(k); if (r === 'weekly') d.setDate(d.getDate() - (d.getDay() + 6) % 7); return r === 'monthly' ? k.slice(0, 7) : ymd(d); };
+    const done = n => n.repeat ? !!n.done_on && period(n.repeat, n.done_on) === period(n.repeat, now) : n.done;
+    const RL = { daily: '毎日', weekly: '毎週', monthly: '毎月' };
+    const row = n => `<div class="box"><input type="checkbox" data-c="done" data-v="${n.id}" ${done(n) ? 'checked' : ''}> <span class="${done(n) ? 'done' : ''}">${esc(n.text)}</span> <small class="sub">${RL[n.repeat] || ''}${n.uid === UID ? '' : ' @' + esc(pf(n.uid).handle)}${n.shared ? ' 共有' : ''}</small>${n.uid === UID ? ` <a class="sub" data-c="ndel" data-v="${n.id}">削除</a>` : ''}</div>`;
+    const list = NOTES.filter(n => n.kind === 'todo').sort((a, b) => done(a) - done(b));
+    L.innerHTML = '<div class="box"><b>定期ToDo</b></div>' + list.filter(n => n.repeat).map(row).join('') + '<div class="box"><b>突発ToDo</b></div>' + list.filter(n => !n.repeat).map(row).join('');
+    return;
+  }
+  const diary = n => { const e = EV.find(x => x.id === n.event_id); return `<div class="box"><small class="sub">📔 ${dayOf(n)}${n.uid === UID ? '' : ' @' + esc(pf(n.uid).handle)}${n.shared ? ' 共有' : ''}${e ? ' ・📎 ' + (hidden(e) ? '🔒の予定' : esc(e.title)) : ''}</small>${n.uid === UID ? ` <a class="sub" data-c="ndel" data-v="${n.id}">削除</a>` : ''}<div class="t">${esc(n.text)}</div></div>`; };
+  const diaries = NOTES.filter(n => n.kind === 'diary').sort((a, b) => dayOf(b).localeCompare(dayOf(a)));
+  if (SUB === 'diary') { L.innerHTML = diaries.map(diary).join('') || '<div class="box sub">まだ日記がありません</div>'; return; }
+  const cats = [...new Set(EV.map(e => e.cat).filter(Boolean))];
+  const d = pd(CD);
+  let h = `<div class="tabs">${btn('月', 'mode', 'month', CM === 'month')}${btn('1日', 'mode', 'day', CM === 'day')}${btn('自分', 'who', 'me', WHO === 'me')}${btn('全員', 'who', 'all', WHO === 'all')}<select id="cf"><option value="">全カテゴリ</option>${cats.map(c => `<option${c === CAT ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+  <div class="tabs">${btn('‹', 'move', -1)}<b>${d.getFullYear()}年${d.getMonth() + 1}月${CM === 'day' ? d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）' : ''}</b>${btn('›', 'move', 1)}${btn('今日', 'today', '', false)}${btn('＋予定', 'new', '')}</div>`;
+  const title = o => hidden(o.e) ? '' : esc(o.e.title);
+  const style = o => `class="bar ${hidden(o.e) ? 'lk' : ''}" style="background:${color(o.e.cat)};`;
+  if (CM === 'month') {
+    const start = new Date(d.getFullYear(), d.getMonth(), 1); start.setDate(1 - start.getDay());
+    h += '<div class="cal">' + [...'日月火水木金土'].map(w => `<div class="hd">${w}</div>`).join('');
+    for (let i = 0; i < 42; i++) {
+      const c = new Date(start); c.setDate(c.getDate() + i); const k = ymd(c), o = occ(k);
+      h += `<div data-c="day" data-v="${k}" class="${k === now ? 'now' : ''}" style="opacity:${c.getMonth() === d.getMonth() ? 1 : .4}">${c.getDate()}${diaries.some(n => dayOf(n) === k) ? ' 📔' : ''}${o.slice(0, 3).map(x => `<div ${style(x)}">${title(x)}</div>`).join('')}${o.length > 3 ? '+' + (o.length - 3) : ''}</div>`;
+    }
+    h += '</div>';
+  } else {
+    const o = occ(CD), users = [...new Set([UID, ...o.map(x => x.e.uid)])], w = 100 / users.length;
+    h += `<div class="tabs sub">${users.map(u => `<span style="flex:1">@${esc(pf(u).handle)}</span>`).join('')}</div><div class="tl">`;
+    for (let i = 0; i <= 24; i++) h += `<div class="hr" style="top:${i * 40}px"><span>${i}:00</span></div>`;
+    h += o.map(x => `<div ${style(x)}top:${x.from * 2 / 3}px;height:${Math.max(18, (x.to - x.from) * 2 / 3)}px;left:${users.indexOf(x.e.uid) * w}%;width:${w}%" ${x.e.uid === UID ? `data-c="edit" data-v="${x.e.id}"` : ''}>${hidden(x.e) ? '' : `${hm(x.s)}–${hm(x.t)} ${title(x)}${x.e.locked ? ' 🔒' : ''}`}</div>`).join('');
+    h += '</div>' + diaries.filter(n => dayOf(n) === CD).map(diary).join('');
+  }
+  L.innerHTML = h;
+  $('#cf').onchange = e => { CAT = e.target.value; draw(); };
+}
+function evForm(e) { // 予定の追加・編集
+  editing = true;
+  const s = e ? new Date(e.starts) : pd(CD); if (!e) s.setHours(9);
+  const t = e ? new Date(e.ends) : new Date(+s + 36e5);
+  let dates = e ? [...e.dates] : [];
+  const cats = [...new Set(['仕事', 'プライベート', '学校', ...EV.filter(x => x.uid === UID).map(x => x.cat).filter(Boolean)])];
+  $('#list').innerHTML = `<div class="box"><div class="row"><input id="et" maxlength="100" placeholder="予定の名前" value="${esc(e ? e.title : '')}"></div>
+  <div class="row"><input id="ec" list="cl" maxlength="20" placeholder="カテゴリ" value="${esc(e ? e.cat : '')}"><datalist id="cl">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+  <div>開始 <input type="datetime-local" id="es" value="${local(s)}"></div><div>終了 <input type="datetime-local" id="ee" value="${local(t)}"></div>
+  <div class="row"><select id="er">${[['none', '単発'], ['daily', '定期：毎日'], ['weekly', '定期：毎週'], ['monthly', '定期：毎月'], ['dates', '不定期（日付を選ぶ）']].map(([v, l]) => `<option value="${v}"${e && e.repeat === v ? ' selected' : ''}>${l}</option>`).join('')}</select><label><input type="checkbox" id="el" ${e && e.locked ? 'checked' : ''}> 🔒鍵</label></div>
+  <div id="eu">繰り返し終了日（任意） <input type="date" id="ev" value="${(e && e.until) || ''}"></div>
+  <div id="ed2"><div class="row"><input type="date" id="ad"><button class="g" id="ab">日付を追加</button></div><div id="al" class="tabs"></div></div>
+  <div class="row"><button id="ok">保存</button><button class="g" id="no">キャンセル</button></div>${e ? '<div class="row"><button class="g" id="di">📔 日記を書く</button><button class="g" id="rm">削除</button></div>' : ''}</div>`;
+  const chips = () => { $('#al').innerHTML = dates.map(k => `<button class="off" data-k="${k}">${k} ×</button>`).join(''); document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { dates = dates.filter(k => k !== b.dataset.k); chips(); }); };
+  const vis = () => { const r = $('#er').value; $('#eu').hidden = r === 'none' || r === 'dates'; $('#ed2').hidden = r !== 'dates'; };
+  const close = () => { editing = false; refresh(); };
+  chips(); vis(); $('#er').onchange = vis; $('#no').onclick = close;
+  $('#ab').onclick = () => { const k = $('#ad').value; if (k && !dates.includes(k)) { dates.push(k); dates.sort(); chips(); } };
+  $('#ok').onclick = async () => {
+    const a = new Date($('#es').value), b = new Date($('#ee').value), name = $('#et').value.trim(), r = $('#er').value;
+    if (!name || !(b > a)) return alert('名前を入れて、終了は開始より後にしてください');
+    try {
+      await call('evSave', { id: e && e.id, row: { title: name, cat: $('#ec').value.trim(), locked: $('#el').checked, starts: a.toISOString(), ends: b.toISOString(), repeat: r, until: (r !== 'none' && r !== 'dates' && $('#ev').value) || null, dates: r === 'dates' ? dates : [] } });
+      close();
+    } catch (x) { alert(x.message); }
+  };
+  if (e) {
+    $('#rm').onclick = async () => { if (!confirm('削除しますか？（繰り返しは全部消えます）')) return; try { await call('evDel', { id: e.id }); close(); } catch (x) { alert(x.message); } };
+    $('#di').onclick = () => { DRAFT = { event_id: e.id, title: e.title, day: CD }; SUB = 'diary'; editing = false; shell(); draw(); };
+  }
+}
+async function memoClick(ev) {
+  const el = ev.target.closest('[data-c]'); if (!el) return;
+  const c = el.dataset.c, v = el.dataset.v;
+  if (c === 'sub') { SUB = v; editing = false; DRAFT = {}; shell(); draw(); return refresh(); }
+  if (c === 'mode') CM = v;
+  if (c === 'who') WHO = v;
+  if (c === 'today') CD = ymd(new Date());
+  if (c === 'day') { CD = v; CM = 'day'; }
+  if (c === 'move') { const d = pd(CD); if (CM === 'day') d.setDate(d.getDate() + Number(v)); else d.setMonth(d.getMonth() + Number(v), 1); CD = ymd(d); }
+  if (c === 'new') return evForm();
+  if (c === 'edit') return evForm(EV.find(x => x.id === v));
+  if (c === 'unlink') { DRAFT = {}; return shell(); }
+  try {
+    if (c === 'add') {
+      const diary = SUB === 'diary';
+      await call('noteAdd', { kind: SUB, text: $('#ntx').value, shared: $('#ns').checked, repeat: diary ? '' : $('#nr').value, day: diary ? $('#nd').value : null, event_id: diary ? DRAFT.event_id : null });
+      DRAFT = {}; shell(); return refresh();
+    }
+    if (c === 'done') { await call('noteDone', { id: v, done: el.checked }); return refresh(); }
+    if (c === 'ndel') { if (confirm('削除しますか？')) await call('noteDel', { id: v }); return refresh(); }
+  } catch (x) { return alert(x.message); }
+  draw();
+}
+
 let lastV = '', ticking = false;
 async function tick() { // 軽い確認だけ毎回行い、変化があったときだけ一覧を取り直す
   if (document.hidden || !T || ticking) return; ticking = true;
