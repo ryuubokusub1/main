@@ -492,9 +492,10 @@ function draw() {
     h += '</div>';
   } else {
     const o = occ(CD), users = [...new Set([UID, ...o.map(x => x.e.uid)])], w = 100 / users.length;
-    h += `<div class="tabs sub">${users.map(u => `<span style="flex:1">@${esc(pf(u).handle)}</span>`).join('')}</div><div class="tl">`;
+    const allDay = o.filter(x => x.e.all_day).map(x => `<div ${style(x)}margin:6px 14px 0;padding:4px 8px" ${x.e.uid === UID ? `data-c="edit" data-v="${x.e.id}"` : ''}>終日　@${esc(pf(x.e.uid).handle)}　${title(x)}</div>`).join('');
+    h += `<div class="tabs sub">${users.map(u => `<span style="flex:1">@${esc(pf(u).handle)}</span>`).join('')}</div>${allDay}<div class="tl">`;
     for (let i = 0; i <= 24; i++) h += `<div class="hr" style="top:${i * 40}px"><span>${i}:00</span></div>`;
-    h += o.map(x => `<div ${style(x)}top:${x.from * 2 / 3}px;height:${Math.max(18, (x.to - x.from) * 2 / 3)}px;left:${users.indexOf(x.e.uid) * w}%;width:${w}%" ${x.e.uid === UID ? `data-c="edit" data-v="${x.e.id}"` : ''}>${hidden(x.e) ? '' : `${hm(x.s)}–${hm(x.t)} ${title(x)}${x.e.locked ? '（鍵）' : ''}`}</div>`).join('');
+    h += o.filter(x => !x.e.all_day).map(x => `<div ${style(x)}top:${x.from * 2 / 3}px;height:${Math.max(18, (x.to - x.from) * 2 / 3)}px;left:${users.indexOf(x.e.uid) * w}%;width:${w}%" ${x.e.uid === UID ? `data-c="edit" data-v="${x.e.id}"` : ''}>${hidden(x.e) ? '' : `${hm(x.s)}–${hm(x.t)} ${title(x)}${x.e.locked ? '（鍵）' : ''}`}</div>`).join('');
     h += '</div>' + diaries.filter(n => dayOf(n) === CD).map(diary).join('');
   }
   L.innerHTML = h;
@@ -508,7 +509,7 @@ function evForm(e) { // 予定の追加・編集
   const cats = [...new Set(['仕事', 'プライベート', '学校', ...EV.filter(x => x.uid === UID).map(x => x.cat).filter(Boolean)])];
   $('#list').innerHTML = `<div class="box"><div class="row"><input id="et" maxlength="100" placeholder="予定の名前" value="${esc(e ? e.title : '')}"></div>
   <div class="row"><input id="ec" list="cl" maxlength="20" placeholder="カテゴリ" value="${esc(e ? e.cat : '')}"><datalist id="cl">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
-  <div>開始 <input type="datetime-local" id="es" value="${local(s)}"></div><div>終了 <input type="datetime-local" id="ee" value="${local(t)}"></div>
+  <div class="row"><label><input type="checkbox" id="ea" ${e && e.all_day ? 'checked' : ''}> 終日</label></div><div>開始 <input type="datetime-local" id="es" value="${local(s)}"></div><div>終了 <input type="datetime-local" id="ee" value="${local(t)}"></div>
   <div class="row"><select id="er">${[['none', '単発'], ['daily', '定期：毎日'], ['weekly', '定期：毎週'], ['monthly', '定期：毎月'], ['dates', '不定期（日付を選ぶ）']].map(([v, l]) => `<option value="${v}"${e && e.repeat === v ? ' selected' : ''}>${l}</option>`).join('')}</select><label><input type="checkbox" id="el" ${e && e.locked ? 'checked' : ''}> 鍵（相手には時間だけ）</label></div>
   <div id="eu">繰り返し終了日（任意） <input type="date" id="ev" value="${(e && e.until) || ''}"></div>
   <div id="ed2"><div class="row"><input type="date" id="ad"><button class="g" id="ab">日付を追加</button></div><div id="al" class="tabs"></div></div>
@@ -516,13 +517,28 @@ function evForm(e) { // 予定の追加・編集
   const chips = () => { $('#al').innerHTML = dates.map(k => `<button class="off" data-k="${k}">${k} ×</button>`).join(''); document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { dates = dates.filter(k => k !== b.dataset.k); chips(); }); };
   const vis = () => { const r = $('#er').value; $('#eu').hidden = r === 'none' || r === 'dates'; $('#ed2').hidden = r !== 'dates'; };
   const close = () => { editing = false; refresh(); };
-  chips(); vis(); $('#er').onchange = vis; $('#no').onclick = close;
+  chips(); vis(); $('#er').onchange = vis;
+  const allday = () => {
+    const on = $('#ea').checked;
+    [['#es', 'T09:00'], ['#ee', 'T10:00']].forEach(([q, time]) => {
+      const el = $(q), day = el.value.slice(0, 10);
+      el.type = on ? 'date' : 'datetime-local'; el.value = on ? day : day + time;
+    });
+  };
+  $('#ea').onchange = allday;
+  if (e && e.all_day) { // 保存上の終了は翌日0時なので、表示は1日戻す
+    $('#es').type = $('#ee').type = 'date';
+    $('#es').value = ymd(s); $('#ee').value = ymd(new Date(t - 1));
+  } $('#no').onclick = close;
   $('#ab').onclick = () => { const k = $('#ad').value; if (k && !dates.includes(k)) { dates.push(k); dates.sort(); chips(); } };
   $('#ok').onclick = async () => {
-    const a = new Date($('#es').value), b = new Date($('#ee').value), name = $('#et').value.trim(), r = $('#er').value;
+    const all = $('#ea').checked;
+    const a = all ? pd($('#es').value) : new Date($('#es').value), b = all ? pd($('#ee').value) : new Date($('#ee').value);
+    if (all) b.setDate(b.getDate() + 1);
+    const name = $('#et').value.trim(), r = $('#er').value;
     if (!name || !(b > a)) return alert('名前を入れて、終了は開始より後にしてください');
     try {
-      await call('evSave', { id: e && e.id, row: { title: name, cat: $('#ec').value.trim(), locked: $('#el').checked, starts: a.toISOString(), ends: b.toISOString(), repeat: r, until: (r !== 'none' && r !== 'dates' && $('#ev').value) || null, dates: r === 'dates' ? dates : [] } });
+      await call('evSave', { id: e && e.id, row: { all_day: all, title: name, cat: $('#ec').value.trim(), locked: $('#el').checked, starts: a.toISOString(), ends: b.toISOString(), repeat: r, until: (r !== 'none' && r !== 'dates' && $('#ev').value) || null, dates: r === 'dates' ? dates : [] } });
       close();
     } catch (x) { alert(x.message); }
   };
